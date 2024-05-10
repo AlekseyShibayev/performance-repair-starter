@@ -1,5 +1,6 @@
 package com.company.app.test_domain.entity;
 
+import javax.persistence.CascadeType;
 import javax.persistence.Entity;
 import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
@@ -7,19 +8,24 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
+import javax.persistence.OneToMany;
 import javax.persistence.Table;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.Accessors;
 
 
 @Getter
 @Setter
+@Accessors(chain = true)
 @NoArgsConstructor
-@Table(name = "SECOND")
+@Table(name = "second")
 @Entity
 public class Second implements Serializable {
 
@@ -33,5 +39,8 @@ public class Second implements Serializable {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "first_id")
     private First first;
+
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "second", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Third> thirds = new ArrayList<>();
 
 }
