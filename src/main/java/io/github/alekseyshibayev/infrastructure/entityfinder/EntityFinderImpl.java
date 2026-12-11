@@ -49,7 +49,7 @@ public class EntityFinderImpl implements EntityFinder {
 
         Pageable pageable = commonQuery.getPageable();
         int pageSize = pageable.getPageSize();
-        boolean hasNext = pageable.isPaged() && resultList.size() > pageSize;
+        boolean hasNext = resultList.size() > pageSize;
         return new SliceImpl<>(hasNext ? resultList.subList(0, pageSize) : resultList, pageable, hasNext);
     }
 
@@ -140,8 +140,9 @@ public class EntityFinderImpl implements EntityFinder {
     }
 
     private <E> void doSliceCheck(CommonQuery<E> commonQuery) {
-        if (commonQuery.getPageable() == null) {
-            throw new IllegalArgumentException("pageable must be");
+        Pageable pageable = commonQuery.getPageable();
+        if (pageable == null || !pageable.isPaged()) {
+            throw new IllegalArgumentException("pageable must be paged");
         }
     }
 
@@ -177,7 +178,7 @@ public class EntityFinderImpl implements EntityFinder {
             typedQuery.setHint(QueryHints.HINT_LOADGRAPH, entityGraph);
         }
 
-        if (pageable != null) {
+        if (pageable != null && pageable.isPaged()) {
             switch (returnType) {
                 case SLICE -> setOffsetAndLimit(pageable, typedQuery);
                 case LIST -> setLimit(pageable, typedQuery);

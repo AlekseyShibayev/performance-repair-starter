@@ -11,6 +11,7 @@ import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -63,6 +64,20 @@ class EntityFinderFindTest extends SpringBootTest {
                         new CommonQuery<>(FirstInfo.class)
                                 .setPageable(PageRequest.of(1, 2))))
                 .hasSize(2);
+    }
+
+    @Test
+    void findAllAsList_with_unpaged_pageable_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(Pageable.unpaged()));
+
+        Assertions.assertThat(result)
+                .hasSize(3)
+                .extracting(FirstInfo::getDescription)
+                .containsExactlyInAnyOrder("A", "B", "C");
     }
 
     @Test
@@ -162,6 +177,17 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
+    void findAllAsSlice_with_unpaged_pageable_test() {
+        Assertions.assertThatThrownBy(
+                        () -> entityFinder.findAllAsSlice(
+                                new CommonQuery<>(FirstInfo.class)
+                                        .setPageable(Pageable.unpaged())))
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("pageable must be paged");
+    }
+
+    @Test
     void findAllAsSlice_with_specification_test() {
         saveThreeInfos();
 
@@ -196,7 +222,7 @@ class EntityFinderFindTest extends SpringBootTest {
                         () -> entityFinder.findAllAsSlice(new CommonQuery<>(FirstInfo.class)))
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
-                .hasRootCauseMessage("pageable must be");
+                .hasRootCauseMessage("pageable must be paged");
     }
 
     private List<FirstInfo> saveThreeInfos() {
