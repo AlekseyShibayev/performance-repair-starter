@@ -48,4 +48,9 @@ public class Cache {
         }
     }
 
+    public void clear() {
+        this.singleValues.clear();
+        this.multiValues.clear();
+    }
+
 }

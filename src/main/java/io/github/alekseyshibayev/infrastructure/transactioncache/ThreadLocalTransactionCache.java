@@ -16,7 +16,12 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class ThreadLocalTransactionCache implements TransactionCache {
 
-    private static final ThreadLocal<Cache> CACHE = ThreadLocal.withInitial(() -> null);
+    /**
+     * Resource key for the cache bound to the current transaction.
+     * The binding lives in the transaction's synchronization context, so a suspended transaction
+     * keeps its own cache while an inner REQUIRES_NEW transaction gets an isolated one.
+     */
+    private final Object cacheResourceKey = new Object();
 
     @Override
     public <V> V get(String cacheName, Supplier<V> supplier) {
@@ -43,14 +48,14 @@ public class ThreadLocalTransactionCache implements TransactionCache {
             throw new IllegalArgumentException("Cache name must not be blank or null");
         }
 
-        Cache cache = CACHE.get();
+        Cache cache = getCache();
         if (cache == null) {
             V value = supplier.get();
 
             if (addingCondition.test(value)) {
                 Cache newCache = Cache.init(cacheName, identifier, value);
-                CACHE.set(newCache);
-                registerCacheCleanup();
+                TransactionSynchronizationManager.bindResource(cacheResourceKey, newCache);
+                registerCacheCleanup(newCache);
             }
 
             return value;
@@ -69,20 +74,44 @@ public class ThreadLocalTransactionCache implements TransactionCache {
         }
     }
 
-    private void registerCacheCleanup() {
+    private Cache getCache() {
+        Object resource = TransactionSynchronizationManager.getResource(cacheResourceKey);
+        return resource instanceof Cache ? (Cache) resource : null;
+    }
+
+    private void registerCacheCleanup(Cache cache) {
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
+                    public void suspend() {
+                        unbindCache(cache);
+                    }
+
+                    @Override
+                    public void resume() {
+                        TransactionSynchronizationManager.bindResource(cacheResourceKey, cache);
+                    }
+
+                    @Override
                     public void afterCompletion(int status) {
-                        CACHE.remove();
+                        unbindCache(cache);
                     }
                 }
         );
     }
 
+    private void unbindCache(Cache cache) {
+        if (getCache() == cache) {
+            TransactionSynchronizationManager.unbindResource(cacheResourceKey);
+        }
+    }
+
     @Override
     public void evict() {
-        CACHE.remove();
+        Cache cache = getCache();
+        if (cache != null) {
+            cache.clear();
+        }
     }
 
 }
