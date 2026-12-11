@@ -62,6 +62,14 @@ public abstract class SpringBootTest {
 
     @BeforeEach
     protected void doBeforeEach() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            thirdRepository.deleteAllInBatch();
+            thirdInfoRepository.deleteAllInBatch();
+            secondRepository.deleteAllInBatch();
+            secondInfoRepository.deleteAllInBatch();
+            firstRepository.deleteAllInBatch();
+            firstInfoRepository.deleteAllInBatch();
+        });
     }
 
     @AfterEach

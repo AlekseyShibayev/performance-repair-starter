@@ -1,11 +1,13 @@
 package com.company.app.infrastructure.entityfinder;
 
 import com.company.app.infrastructure.entityfinder.model.CommonQuery;
+import com.company.app.infrastructure.entityfinder.model.CountQuery;
 import com.company.app.infrastructure.entityfinder.model.DynamicEntityGraph;
 import com.company.app.infrastructure.entityfinder.model.Ordering;
 import com.company.app.infrastructure.entityfinder.model.ReturnType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.Session;
 import org.hibernate.jpa.QueryHints;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +16,7 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.query.QueryUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.CollectionUtils;
 
 import javax.persistence.EntityGraph;
 import javax.persistence.EntityManager;
@@ -22,6 +25,7 @@ import javax.persistence.criteria.CriteriaBuilder;
 import javax.persistence.criteria.CriteriaQuery;
 import javax.persistence.criteria.Order;
 import javax.persistence.criteria.Root;
+import java.util.Collections;
 import java.util.List;
 
 import static com.company.app.infrastructure.entityfinder.model.ReturnType.LIST;
@@ -48,6 +52,92 @@ public class EntityFinderImpl implements EntityFinder {
         int pageSize = pageable.getPageSize();
         boolean hasNext = pageable.isPaged() && resultList.size() > pageSize;
         return new SliceImpl<>(hasNext ? resultList.subList(0, pageSize) : resultList, pageable, hasNext);
+    }
+
+    @Override
+    public <E, C> List<C> findOneColumnAsList(CommonQuery<E> query, String columnName) {
+        modifyQueryBySelectColumnNameSpecification(query, columnName);
+        var result = findAllAsList(query);
+        return (List<C>) result;
+    }
+
+    @Override
+    public <E, C> Slice<C> findOneColumnAsSlice(CommonQuery<E> query, String columnName) {
+        modifyQueryBySelectColumnNameSpecification(query, columnName);
+        var result = findAllAsSlice(query);
+        return (Slice<C>) result;
+    }
+
+    private <E> void modifyQueryBySelectColumnNameSpecification(CommonQuery<E> query, String columnName) {
+        if (StringUtils.isBlank(columnName)) {
+            throw new IllegalArgumentException("Column name must be not blank.");
+        }
+
+        Specification<E> selectSpecification = getSelectSpecification(columnName);
+        Specification<E> originalSpecificationOrNull = query.getSpecification();
+        query.setSpecification(selectSpecification.and(originalSpecificationOrNull));
+    }
+
+    private <E> Specification<E> getSelectSpecification(String columnName) {
+        return (root, cq, cb) -> {
+            cq.select(root.get(columnName));
+            return null;
+        };
+    }
+
+    @Override
+    public <E> Long count(CountQuery<E> countQuery) {
+        log.debug("try to prepare query from: [{}]", countQuery);
+
+        Class<E> entityClass = countQuery.getClassGenericType();
+        Integer limit = countQuery.getLimit();
+        Specification<E> specification = addNullSafePredicate(countQuery.getSpecification());
+
+        CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> criteriaQuery = criteriaBuilder.createQuery(Long.class);
+        Root<E> root = criteriaQuery.from(entityClass);
+
+        criteriaQuery.where(specification.toPredicate(root, criteriaQuery, criteriaBuilder));
+
+        /** Remove all Orders the Specifications might have applied */
+        List<Order> orderList = criteriaQuery.getOrderList();
+        if (!CollectionUtils.isEmpty(orderList)) {
+            criteriaQuery.orderBy(Collections.emptyList());
+        }
+
+        /** Limit optimization part 1 and distinct */
+        boolean distinct = criteriaQuery.isDistinct();
+        if (successCaseForLimitOptimization(limit, distinct)) {
+            criteriaQuery.select(criteriaBuilder.literal(1L));
+        } else {
+            if (distinct) {
+                criteriaQuery.select(criteriaBuilder.countDistinct(root));
+            } else {
+                criteriaQuery.select(criteriaBuilder.count(root));
+            }
+        }
+
+        TypedQuery<Long> typedQuery = entityManager.createQuery(criteriaQuery);
+
+        /** Execution time */
+        Integer maximumExecutionTime = countQuery.getMaximumExecutionTime();
+        if (maximumExecutionTime != null && maximumExecutionTime > 0) {
+            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, maximumExecutionTime);
+        }
+
+        /** Limit optimization part 2 */
+        if (successCaseForLimitOptimization(limit, distinct)) {
+            typedQuery.setMaxResults(limit);
+        }
+
+        List<Long> resultList = typedQuery.getResultList();
+        return CollectionUtils.isEmpty(resultList) ? 0 : resultList.stream()
+                .mapToLong(Long::longValue)
+                .sum();
+    }
+
+    private boolean successCaseForLimitOptimization(Integer limit, boolean distinct) {
+        return limit != null && !distinct;
     }
 
     private <E> void doSliceCheck(CommonQuery<E> commonQuery) {
