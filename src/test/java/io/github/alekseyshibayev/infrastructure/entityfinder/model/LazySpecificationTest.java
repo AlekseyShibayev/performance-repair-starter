@@ -1,7 +1,7 @@
 package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import io.github.alekseyshibayev.configuration.SpringBootTest;
-import io.github.alekseyshibayev.infrastructure.entityfinder.additional.LazySpecification;
+import io.github.alekseyshibayev.infrastructure.additional.LazySpecification;
 import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
 import io.github.alekseyshibayev.test_domain.entity.FirstInfo_;
 import org.assertj.core.api.Assertions;

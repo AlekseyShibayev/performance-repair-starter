@@ -1,4 +1,4 @@
-package io.github.alekseyshibayev.infrastructure.entityfinder.additional;
+package io.github.alekseyshibayev.infrastructure.additional;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;

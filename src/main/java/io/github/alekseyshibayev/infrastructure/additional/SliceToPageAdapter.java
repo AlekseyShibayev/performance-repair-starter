@@ -1,4 +1,4 @@
-package io.github.alekseyshibayev.infrastructure.entityfinder.additional;
+package io.github.alekseyshibayev.infrastructure.additional;
 
 import com.fasterxml.jackson.annotation.JsonGetter;
 import org.springframework.data.domain.Page;
