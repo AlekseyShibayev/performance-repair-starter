@@ -66,6 +66,29 @@ class EntityFinderCountTest extends SpringBootTest {
     }
 
     @Test
+    void count_with_non_positive_limit_test() {
+        firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
+
+        Assertions.assertThatThrownBy(() -> entityFinder.count(
+                        new CountQuery<>(FirstInfo.class)
+                                .setLimit(0))
+                )
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Limit must be greater than zero.");
+
+        Assertions.assertThatThrownBy(() -> entityFinder.count(
+                        new CountQuery<>(FirstInfo.class)
+                                .setLimit(-5))
+                )
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Limit must be greater than zero.");
+    }
+
+    @Test
     void count_with_timeout_test() {
         firstInfoRepository.saveAll(List.of(
                 new FirstInfo().setDescription("A"),
