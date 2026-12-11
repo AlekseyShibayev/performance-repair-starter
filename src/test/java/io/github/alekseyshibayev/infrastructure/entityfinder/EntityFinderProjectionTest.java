@@ -48,6 +48,52 @@ class EntityFinderProjectionTest extends SpringBootTest {
     }
 
     @Test
+    void findOneColumnAsList_does_not_mutate_query_test() {
+        var resultList = firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
+
+        var query = new CommonQuery<>(FirstInfo.class);
+
+        List<Long> ids = entityFinder.findOneColumnAsList(query, "id");
+        List<String> names = entityFinder.findOneColumnAsList(query, "description");
+
+        Assertions.assertThat(ids).containsExactlyInAnyOrderElementsOf(
+                resultList.stream().map(FirstInfo::getId).toList());
+        Assertions.assertThat(names).containsExactlyInAnyOrder("A", "B", "C");
+
+        List<FirstInfo> entities = entityFinder.findAllAsList(query);
+
+        Assertions.assertThat(entities)
+                .hasSize(3)
+                .extracting(FirstInfo::getDescription)
+                .containsExactlyInAnyOrder("A", "B", "C");
+    }
+
+    @Test
+    void findOneColumnAsSlice_does_not_mutate_query_test() {
+        firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
+
+        var query = new CommonQuery<>(FirstInfo.class)
+                .setPageable(PageRequest.of(0, 2, Sort.by("description")));
+
+        Slice<Long> ids = entityFinder.findOneColumnAsSlice(query, "id");
+        Assertions.assertThat(ids.getContent()).hasSize(2);
+
+        Slice<FirstInfo> entities = entityFinder.findAllAsSlice(query);
+
+        Assertions.assertThat(entities.getContent())
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("A", "B");
+    }
+
+    @Test
     void blank_column_name_test() {
         Assertions.assertThatThrownBy(
                         () -> entityFinder.findOneColumnAsList(new CommonQuery<>(FirstInfo.class), " "))

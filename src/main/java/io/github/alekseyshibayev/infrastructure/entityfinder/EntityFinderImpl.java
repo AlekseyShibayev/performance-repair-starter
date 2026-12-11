@@ -22,10 +22,12 @@ import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import javax.persistence.criteria.CriteriaBuilder;
 import javax.persistence.criteria.CriteriaQuery;
+import javax.persistence.criteria.Expression;
 import javax.persistence.criteria.Order;
 import javax.persistence.criteria.Root;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 import static io.github.alekseyshibayev.infrastructure.entityfinder.model.ReturnType.LIST;
 import static io.github.alekseyshibayev.infrastructure.entityfinder.model.ReturnType.SLICE;
@@ -43,45 +45,39 @@ public class EntityFinderImpl implements EntityFinder {
     }
 
     public <E> Slice<E> findAllAsSlice(CommonQuery<E> commonQuery) {
-        doSliceCheck(commonQuery);
-
-        List<E> resultList = findAllInner(commonQuery, SLICE);
-
-        Pageable pageable = commonQuery.getPageable();
-        int pageSize = pageable.getPageSize();
-        boolean hasNext = resultList.size() > pageSize;
-        return new SliceImpl<>(hasNext ? resultList.subList(0, pageSize) : resultList, pageable, hasNext);
+        return findAllSliceInner(commonQuery, root -> root);
     }
 
     @Override
     public <E, C> List<C> findOneColumnAsList(CommonQuery<E> query, String columnName) {
-        modifyQueryBySelectColumnNameSpecification(query, columnName);
-        var result = findAllAsList(query);
+        doColumnNameCheck(columnName);
+        var result = findAllInner(query, LIST, root -> root.get(columnName));
         return (List<C>) result;
     }
 
     @Override
     public <E, C> Slice<C> findOneColumnAsSlice(CommonQuery<E> query, String columnName) {
-        modifyQueryBySelectColumnNameSpecification(query, columnName);
-        var result = findAllAsSlice(query);
+        doColumnNameCheck(columnName);
+        var result = findAllSliceInner(query, root -> root.get(columnName));
         return (Slice<C>) result;
     }
 
-    private <E> void modifyQueryBySelectColumnNameSpecification(CommonQuery<E> query, String columnName) {
+    private <E> Slice<E> findAllSliceInner(CommonQuery<E> query,
+                                           Function<Root<E>, Expression<?>> selection) {
+        doSliceCheck(query);
+
+        List<E> resultList = findAllInner(query, SLICE, selection);
+
+        Pageable pageable = query.getPageable();
+        int pageSize = pageable.getPageSize();
+        boolean hasNext = resultList.size() > pageSize;
+        return new SliceImpl<>(hasNext ? resultList.subList(0, pageSize) : resultList, pageable, hasNext);
+    }
+
+    private void doColumnNameCheck(String columnName) {
         if (StringUtils.isBlank(columnName)) {
             throw new IllegalArgumentException("Column name must be not blank.");
         }
-
-        Specification<E> selectSpecification = getSelectSpecification(columnName);
-        Specification<E> originalSpecificationOrNull = query.getSpecification();
-        query.setSpecification(selectSpecification.and(originalSpecificationOrNull));
-    }
-
-    private <E> Specification<E> getSelectSpecification(String columnName) {
-        return (root, cq, cb) -> {
-            cq.select(root.get(columnName));
-            return null;
-        };
     }
 
     @Override
@@ -147,6 +143,11 @@ public class EntityFinderImpl implements EntityFinder {
     }
 
     private <E> List<E> findAllInner(CommonQuery<E> commonQuery, ReturnType returnType) {
+        return findAllInner(commonQuery, returnType, root -> root);
+    }
+
+    private <E> List<E> findAllInner(CommonQuery<E> commonQuery, ReturnType returnType,
+                                     Function<Root<E>, Expression<?>> selection) {
         log.debug("try to prepare query from: [{}]", commonQuery);
 
         Class<E> entityClass = commonQuery.getClassGenericType();
@@ -167,7 +168,7 @@ public class EntityFinderImpl implements EntityFinder {
             criteriaQuery.orderBy(orders);
         }
 
-        criteriaQuery.select(root)
+        criteriaQuery.select(asExpression(selection.apply(root)))
                 .where(specification.toPredicate(root, criteriaQuery, criteriaBuilder));
 
         TypedQuery<E> typedQuery = entityManager.createQuery(criteriaQuery);
@@ -196,6 +197,11 @@ public class EntityFinderImpl implements EntityFinder {
         }
 
         return typedQuery.getResultList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private <E> Expression<E> asExpression(Expression<?> expression) {
+        return (Expression<E>) expression;
     }
 
     private <E> void setLimit(Pageable pageable, TypedQuery<E> typedQuery) {
