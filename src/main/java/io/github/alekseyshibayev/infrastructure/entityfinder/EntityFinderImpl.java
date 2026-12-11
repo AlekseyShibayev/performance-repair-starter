@@ -8,7 +8,6 @@ import io.github.alekseyshibayev.infrastructure.entityfinder.model.ReturnType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.Session;
 import org.hibernate.jpa.QueryHints;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -213,16 +212,6 @@ public class EntityFinderImpl implements EntityFinder {
     private <E> Specification<E> addNullSafePredicate(Specification<E> specification) {
         Specification<E> nullSafePredicate = (root, query, criteriaBuilder) -> criteriaBuilder.equal(criteriaBuilder.literal(2), 2);
         return nullSafePredicate.and(specification);
-    }
-
-    @Override
-    public <E> List<E> findByIds(List<Long> ids, Class<E> entityClass) {
-        try (var session = entityManager.unwrap(Session.class)) {
-            return session.byMultipleIds(entityClass)
-                    .enableSessionCheck(true)
-                    .withBatchSize(1024) // because hibernate.query.in_clause_parameter_padding=true
-                    .multiLoad(ids);
-        }
     }
 
 }

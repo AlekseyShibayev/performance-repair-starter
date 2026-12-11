@@ -53,11 +53,4 @@ public interface EntityFinder {
      */
     <E> Long count(CountQuery<E> commonQuery);
 
-    /**
-     * Use this method if part of entities loaded before and contains in first level cache.
-     * Hibernate execute IN query only with absent entities.
-     * Return naked Entity, need load LAZY fields additionally.
-     */
-    <E> List<E> findByIds(List<Long> ids, Class<E> entityClass);
-
 }
