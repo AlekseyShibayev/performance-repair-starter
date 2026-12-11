@@ -1,0 +1,214 @@
+package io.github.alekseyshibayev.infrastructure.entityfinder;
+
+import io.github.alekseyshibayev.configuration.SpringBootTest;
+import io.github.alekseyshibayev.infrastructure.entityfinder.model.CommonQuery;
+import io.github.alekseyshibayev.test_domain.entity.First;
+import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
+import io.github.alekseyshibayev.test_domain.entity.Second;
+import io.github.alekseyshibayev.test_domain.entity.SecondInfo;
+import org.assertj.core.api.Assertions;
+import org.hibernate.Session;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.util.List;
+
+class EntityFinderFindTest extends SpringBootTest {
+
+    @Test
+    void findAllAsList_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(new CommonQuery<>(FirstInfo.class));
+
+        Assertions.assertThat(result)
+                .hasSize(3)
+                .extracting(FirstInfo::getDescription)
+                .containsExactlyInAnyOrder("A", "B", "C");
+    }
+
+    @Test
+    void findAllAsList_with_specification_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(
+                new CommonQuery<>(FirstInfo.class)
+                        .setSpecification(descriptionIs("B")));
+
+        Assertions.assertThat(result)
+                .hasSize(1)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("B");
+    }
+
+    @Test
+    void findAllAsList_with_pageable_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(PageRequest.of(0, 2, Sort.by("description"))));
+
+        Assertions.assertThat(result)
+                .hasSize(2)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("A", "B");
+
+        // for list pageable works as limit only, offset is ignored
+        Assertions.assertThat(entityFinder.findAllAsList(
+                        new CommonQuery<>(FirstInfo.class)
+                                .setPageable(PageRequest.of(1, 2))))
+                .hasSize(2);
+    }
+
+    @Test
+    void findAllAsList_with_ordering_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(
+                new CommonQuery<>(FirstInfo.class)
+                        // must be ignored, because ordering is set
+                        .setPageable(PageRequest.of(0, 10, Sort.by("description").ascending()))
+                        .setOrdering((root, cq, cb) -> {
+                            cq.orderBy(cb.desc(root.get("description")));
+                            return null;
+                        }));
+
+        Assertions.assertThat(result)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B", "A");
+    }
+
+    @Test
+    void findAllAsList_read_only_test() {
+        saveThreeInfos();
+
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            List<FirstInfo> result = entityFinder.findAllAsList(
+                    new CommonQuery<>(FirstInfo.class).readOnly());
+
+            Session session = entityManager.unwrap(Session.class);
+            Assertions.assertThat(result)
+                    .hasSize(3)
+                    .allSatisfy(firstInfo -> Assertions.assertThat(session.isReadOnly(firstInfo)).isTrue());
+        });
+    }
+
+    @Test
+    void findAllAsList_with_timeout_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findAllAsList(
+                new CommonQuery<>(FirstInfo.class)
+                        .setMaximumExecutionTime(500));
+
+        Assertions.assertThat(result).hasSize(3);
+    }
+
+    @Test
+    void findAllAsList_with_entity_graph_test() {
+        var first = new First().setFirstInfo(new FirstInfo().setDescription("A"));
+        var second = new Second()
+                .setFirst(first)
+                .setSecondInfo(new SecondInfo().setDescription("A"));
+        first.getSeconds().add(second);
+        firstRepository.saveAndFlush(first);
+
+        List<First> result = entityFinder.findAllAsList(
+                new CommonQuery<>(First.class)
+                        .with("seconds", "secondInfo"));
+
+        Assertions.assertThat(result).hasSize(1);
+        Assertions.assertThat(result.get(0).getSeconds()).hasSize(1);
+        Assertions.assertThat(result.get(0).getSeconds().get(0).getSecondInfo().getDescription())
+                .isEqualTo("A");
+    }
+
+    @Test
+    void findAllAsSlice_test() {
+        saveThreeInfos();
+
+        Slice<FirstInfo> firstSlice = entityFinder.findAllAsSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(PageRequest.of(0, 2, Sort.by("description"))));
+
+        Assertions.assertThat(firstSlice.getNumber()).isZero();
+        Assertions.assertThat(firstSlice.getSize()).isEqualTo(2);
+        Assertions.assertThat(firstSlice.hasNext()).isTrue();
+        Assertions.assertThat(firstSlice.getContent())
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("A", "B");
+
+        Slice<FirstInfo> lastSlice = entityFinder.findAllAsSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(PageRequest.of(1, 2, Sort.by("description"))));
+
+        Assertions.assertThat(lastSlice.getNumber()).isEqualTo(1);
+        Assertions.assertThat(lastSlice.hasNext()).isFalse();
+        Assertions.assertThat(lastSlice.getContent())
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C");
+
+        Slice<FirstInfo> emptySlice = entityFinder.findAllAsSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(PageRequest.of(2, 2, Sort.by("description"))));
+
+        Assertions.assertThat(emptySlice.hasNext()).isFalse();
+        Assertions.assertThat(emptySlice.getContent()).isEmpty();
+    }
+
+    @Test
+    void findAllAsSlice_with_specification_test() {
+        saveThreeInfos();
+
+        Slice<FirstInfo> result = entityFinder.findAllAsSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .setSpecification(descriptionIs("B"))
+                        .setPageable(PageRequest.of(0, 2)));
+
+        Assertions.assertThat(result.hasNext()).isFalse();
+        Assertions.assertThat(result.getContent())
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("B");
+    }
+
+    @Test
+    void findAllAsSlice_with_desc_sort_test() {
+        saveThreeInfos();
+
+        Slice<FirstInfo> result = entityFinder.findAllAsSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .setPageable(PageRequest.of(0, 2, Sort.by("description").descending())));
+
+        Assertions.assertThat(result.hasNext()).isTrue();
+        Assertions.assertThat(result.getContent())
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B");
+    }
+
+    @Test
+    void findAllAsSlice_without_pageable_test() {
+        Assertions.assertThatThrownBy(
+                        () -> entityFinder.findAllAsSlice(new CommonQuery<>(FirstInfo.class)))
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("pageable must be");
+    }
+
+    private List<FirstInfo> saveThreeInfos() {
+        return firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
+    }
+
+    private Specification<FirstInfo> descriptionIs(String description) {
+        return (root, cq, cb) -> cb.equal(root.get("description"), description);
+    }
+
+}

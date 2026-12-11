@@ -66,6 +66,21 @@ class EntityFinderCountTest extends SpringBootTest {
     }
 
     @Test
+    void count_with_timeout_test() {
+        firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
+
+        Assertions.assertThat(entityFinder.count(
+                        new CountQuery<>(FirstInfo.class)
+                                .setMaximumExecutionTime(500))
+                )
+                .isEqualTo(3);
+    }
+
+    @Test
     void count_with_distinct_test() {
         prepareTestData();
 

@@ -5,6 +5,7 @@ import io.github.alekseyshibayev.infrastructure.entityfinder.model.CommonQuery;
 import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
@@ -44,6 +45,22 @@ class EntityFinderProjectionTest extends SpringBootTest {
 
         Assertions.assertThat(filteredNames).hasSize(1);
         Assertions.assertThat(filteredNames).containsSequence("A");
+    }
+
+    @Test
+    void blank_column_name_test() {
+        Assertions.assertThatThrownBy(
+                        () -> entityFinder.findOneColumnAsList(new CommonQuery<>(FirstInfo.class), " "))
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("Column name must be not blank.");
+
+        Assertions.assertThatThrownBy(
+                        () -> entityFinder.findOneColumnAsSlice(
+                                new CommonQuery<>(FirstInfo.class), null))
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("Column name must be not blank.");
     }
 
     @Test
