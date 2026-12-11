@@ -90,6 +90,7 @@ public class EntityFinderImpl implements EntityFinder {
 
         Class<E> entityClass = countQuery.getClassGenericType();
         Integer limit = countQuery.getLimit();
+        validateLimit(limit);
         Specification<E> specification = addNullSafePredicate(countQuery.getSpecification());
 
         CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
@@ -135,8 +136,14 @@ public class EntityFinderImpl implements EntityFinder {
                 .sum();
     }
 
+    private void validateLimit(Integer limit) {
+        if (limit != null && limit <= 0) {
+            throw new IllegalArgumentException("Limit must be greater than zero.");
+        }
+    }
+
     private boolean successCaseForLimitOptimization(Integer limit, boolean distinct) {
-        return limit != null && !distinct;
+        return limit != null && limit > 0 && !distinct;
     }
 
     private <E> void doSliceCheck(CommonQuery<E> commonQuery) {
