@@ -1,0 +1,105 @@
+package com.company.app.infrastructure.transactioncache;
+
+import com.company.app.configuration.SpringBootTest;
+import com.company.app.test_domain.entity.FirstInfo;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+
+class ThreadLocalTransactionCacheTest extends SpringBootTest {
+
+    private static final String CACHE_NAME = "cacheName";
+
+    @Autowired
+    private TransactionCache transactionCache;
+
+    @Test
+    void without_transaction_get_single_operation() {
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> "1_")).isEqualTo("1_");
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> "2_")).isEqualTo("2_");
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_get_single_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> "1_")).isEqualTo("1_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> "2_")).isEqualTo("1_");
+        });
+
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> "3_")).isEqualTo("3_");
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_different_identifiers_get_multi_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "1_")).isEqualTo("1_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "2_")).isEqualTo("1_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_2", () -> "2_")).isEqualTo("2_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_2", () -> "3_")).isEqualTo("2_");
+        });
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "2_")).isEqualTo("2_");
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "3_")).isEqualTo("3_");
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_2", () -> "3_")).isEqualTo("3_");
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_different_identifiers_and_adding_condition_get_multi_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "1_", s -> false)).isEqualTo("1_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "2_", s -> true)).isEqualTo("2_");
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "3_", s -> false)).isEqualTo("2_");
+        });
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "1_", s -> true)).isEqualTo("1_");
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "2_", s -> true)).isEqualTo("2_");
+        Assertions.assertThat(transactionCache.get(CACHE_NAME, "key_1", () -> "3_", s -> true)).isEqualTo("3_");
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void object_get_single_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            Assertions.assertThat(transactionCache.get(CACHE_NAME, () -> new FirstInfo().setDescription("1_")).getDescription())
+                    .isEqualTo("1_");
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void object_list_get_single_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            List<FirstInfo> result = transactionCache.get(CACHE_NAME, () -> List.of(new FirstInfo().setDescription("1_")));
+            Assertions.assertThat(result.stream().map(FirstInfo::getDescription).toList()).containsSequence("1_");
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void object_list_get_multi_operation() {
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            List<FirstInfo> result1 = transactionCache.get(CACHE_NAME, "id_1", () -> List.of(
+                    new FirstInfo().setDescription("1_")
+            ));
+            List<FirstInfo> result2 = transactionCache.get(CACHE_NAME, "id_2", () -> List.of(
+                    new FirstInfo().setDescription("2_"),
+                    new FirstInfo().setDescription("3_")
+            ));
+
+            Assertions.assertThat(result1.stream().map(FirstInfo::getDescription).toList()).containsSequence("1_");
+            Assertions.assertThat(result2.stream().map(FirstInfo::getDescription).toList()).containsExactlyInAnyOrder("2_", "3_");
+        });
+
+        transactionCache.evict();
+    }
+
+}
