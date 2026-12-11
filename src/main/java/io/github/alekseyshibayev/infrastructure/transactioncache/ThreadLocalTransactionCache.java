@@ -55,10 +55,8 @@ public class ThreadLocalTransactionCache implements TransactionCache {
 
             return value;
         } else {
-            V cachedValue = cache.get(cacheName, identifier);
-
-            if (cachedValue != null) {
-                return cachedValue;
+            if (cache.contains(cacheName, identifier)) {
+                return cache.get(cacheName, identifier);
             } else {
                 V value = supplier.get();
                 if (addingCondition.test(value)) {

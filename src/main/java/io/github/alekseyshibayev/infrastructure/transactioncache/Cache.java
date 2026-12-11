@@ -23,6 +23,15 @@ public class Cache {
         return cache;
     }
 
+    public <K> boolean contains(String cacheName, K identifier) {
+        if (CacheIdentifier.SINGLE_OPERATION.equals(identifier)) {
+            return this.singleValues.containsKey(cacheName);
+        } else {
+            Map<?, ?> map = this.multiValues.get(cacheName);
+            return map != null && map.containsKey(identifier);
+        }
+    }
+
     @Nullable
     public <K, V> V get(String cacheName, K identifier) {
         if (CacheIdentifier.SINGLE_OPERATION.equals(identifier)) {
