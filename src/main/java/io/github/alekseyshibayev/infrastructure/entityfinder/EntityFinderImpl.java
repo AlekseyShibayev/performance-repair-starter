@@ -190,7 +190,13 @@ public class EntityFinderImpl implements EntityFinder {
         }
 
         if (pageable != null && pageable.isPaged()) {
-            int offset = Math.toIntExact(pageable.getOffset());
+            long offsetAsLong = pageable.getOffset();
+            if (offsetAsLong > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException(
+                        "Page offset [%d] is too large, maximum supported is [%d]. Use keyset pagination for deep pages."
+                                .formatted(offsetAsLong, Integer.MAX_VALUE));
+            }
+            int offset = (int) offsetAsLong;
             switch (returnType) {
                 case SLICE -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize() + 1);
                 case LIST -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize());

@@ -264,6 +264,16 @@ class EntityFinderFindTest extends SpringBootTest {
                 .hasRootCauseMessage("pageable must be paged");
     }
 
+    @Test
+    void findList_with_too_large_offset_fails_with_clear_message() {
+        saveThreeInfos();
+
+        Assertions.assertThatThrownBy(() -> entityFinder.findList(
+                        new CommonQuery<>(FirstInfo.class)
+                                .pageable(PageRequest.of(2, Integer.MAX_VALUE))))
+                .hasStackTraceContaining("Page offset [4294967294] is too large, maximum supported is [2147483647]");
+    }
+
     private List<FirstInfo> saveThreeInfos() {
         return firstInfoRepository.saveAll(List.of(
                 new FirstInfo().setDescription("A"),
