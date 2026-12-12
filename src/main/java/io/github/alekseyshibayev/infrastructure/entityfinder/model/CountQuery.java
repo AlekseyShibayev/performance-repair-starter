@@ -3,13 +3,11 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
-import lombok.experimental.Accessors;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Duration;
 
 @Getter
-@Accessors(chain = true)
 @ToString
 @RequiredArgsConstructor
 public class CountQuery<E> {
