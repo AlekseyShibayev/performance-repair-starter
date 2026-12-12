@@ -73,10 +73,6 @@ public class CommonQuery<E> {
         return this;
     }
 
-    public boolean hasDynamicEntityGraph() {
-        return dynamicEntityGraph != null && dynamicEntityGraph.exist();
-    }
-
     /**
      * Encapsulate boilerplate.
      */

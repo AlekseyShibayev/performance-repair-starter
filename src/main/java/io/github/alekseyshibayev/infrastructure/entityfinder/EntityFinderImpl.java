@@ -2,6 +2,7 @@ package io.github.alekseyshibayev.infrastructure.entityfinder;
 
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.CommonQuery;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.CountQuery;
+import io.github.alekseyshibayev.infrastructure.entityfinder.model.DynamicEntityGraph;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.Ordering;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.ReturnType;
 import lombok.RequiredArgsConstructor;
@@ -158,6 +159,7 @@ public class EntityFinderImpl implements EntityFinder {
 
         Class<E> entityClass = commonQuery.getClassGenericType();
         Pageable pageable = commonQuery.getPageable();
+        DynamicEntityGraph dynamicEntityGraph = commonQuery.getDynamicEntityGraph();
 
         CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
         CriteriaQuery<E> criteriaQuery = criteriaBuilder.createQuery(entityClass);
@@ -178,9 +180,9 @@ public class EntityFinderImpl implements EntityFinder {
 
         TypedQuery<E> typedQuery = entityManager.createQuery(criteriaQuery);
 
-        if (commonQuery.hasDynamicEntityGraph()) {
+        if (dynamicEntityGraph != null && dynamicEntityGraph.exist()) {
             EntityGraph<E> entityGraph = entityManager.createEntityGraph(entityClass);
-            commonQuery.getDynamicEntityGraph().prepareGraph(entityGraph);
+            dynamicEntityGraph.prepareGraph(entityGraph);
             typedQuery.setHint(QueryHints.HINT_LOADGRAPH, entityGraph);
         }
 
