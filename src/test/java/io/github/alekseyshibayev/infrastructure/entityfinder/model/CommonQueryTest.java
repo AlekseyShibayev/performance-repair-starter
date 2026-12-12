@@ -2,7 +2,9 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 class CommonQueryTest {
 
@@ -28,6 +30,36 @@ class CommonQueryTest {
 
         Assertions.assertEquals(0, commonQuery.getPageable().getPageNumber());
         Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
+    }
+
+    @Test
+    void limit_keeps_previously_set_sort() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .sort(Sort.by("name").descending())
+                .limit(5);
+
+        Assertions.assertEquals(Sort.by("name").descending(), commonQuery.getPageable().getSort());
+    }
+
+    @Test
+    void sort_rebuilds_paged_pageable() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .pageable(PageRequest.of(1, 5))
+                .sort(Sort.by("name"));
+
+        Assertions.assertEquals(1, commonQuery.getPageable().getPageNumber());
+        Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
+        Assertions.assertEquals(Sort.by("name"), commonQuery.getPageable().getSort());
+    }
+
+    @Test
+    void pageable_replaces_previous_sort() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .sort(Sort.by("name"))
+                .pageable(PageRequest.of(0, 5, Sort.by("id")));
+
+        Assertions.assertNull(commonQuery.getSort());
+        Assertions.assertEquals(Sort.by("id"), commonQuery.getPageable().getSort());
     }
 
     @Test

@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Duration;
@@ -18,10 +19,14 @@ public class CommonQuery<E> {
     private Specification<E> specification;
 
     /**
-     * If ordering != null pageable.sort will be ignored.
+     * If ordering != null sort (pageable.sort and {@link #sort(Sort)}) will be ignored.
      */
     private Ordering<E> ordering;
     private Pageable pageable;
+    /**
+     * Sort without pagination. Has priority over pageable.sort.
+     */
+    private Sort sort;
 
     private boolean readOnly;
     private Duration timeout;
@@ -43,18 +48,33 @@ public class CommonQuery<E> {
 
     public CommonQuery<E> pageable(Pageable pageable) {
         this.pageable = pageable;
+        this.sort = null;
         return this;
     }
 
     /**
-     * Shortcut for {@code pageable(PageRequest.of(0, limit))}.
+     * Sort without pagination, for example when result must be limited by {@link #limit(int)}.
+     * Wins over pageable.sort, a later {@link #pageable(Pageable)} call replaces it.
+     */
+    public CommonQuery<E> sort(Sort sort) {
+        this.sort = sort;
+        if (pageable != null && pageable.isPaged()) {
+            this.pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        }
+        return this;
+    }
+
+    /**
+     * Shortcut for {@code pageable(PageRequest.of(0, limit, currentSort))}.
+     * Sort already set by {@link #sort(Sort)} or pageable.sort is preserved.
      * A later {@link #pageable(Pageable)} call replaces the limit (and vice versa).
      */
     public CommonQuery<E> limit(int limit) {
         if (limit <= 0) {
             throw new IllegalArgumentException("Limit must be greater than zero.");
         }
-        this.pageable = PageRequest.of(0, limit);
+        Sort currentSort = sort != null ? sort : pageable != null ? pageable.getSort() : Sort.unsorted();
+        this.pageable = PageRequest.of(0, limit, currentSort);
         return this;
     }
 

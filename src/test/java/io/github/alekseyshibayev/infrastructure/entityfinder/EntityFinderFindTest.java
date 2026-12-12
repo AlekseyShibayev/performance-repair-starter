@@ -51,20 +51,66 @@ class EntityFinderFindTest extends SpringBootTest {
     void findList_with_pageable_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findList(
+        List<FirstInfo> firstPage = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .pageable(PageRequest.of(0, 2, Sort.by("description"))));
 
-        Assertions.assertThat(result)
+        Assertions.assertThat(firstPage)
                 .hasSize(2)
                 .extracting(FirstInfo::getDescription)
                 .containsExactly("A", "B");
 
-        // for list pageable works as limit only, offset is ignored
-        Assertions.assertThat(entityFinder.findList(
-                        new CommonQuery<>(FirstInfo.class)
-                                .pageable(PageRequest.of(1, 2))))
-                .hasSize(2);
+        // for list pageable works as offset + limit
+        List<FirstInfo> secondPage = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(1, 2, Sort.by("description"))));
+
+        Assertions.assertThat(secondPage)
+                .hasSize(1)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C");
+    }
+
+    @Test
+    void findList_with_limit_and_sort_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .limit(2)
+                        .sort(Sort.by("description").descending()));
+
+        Assertions.assertThat(result)
+                .hasSize(2)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B");
+    }
+
+    @Test
+    void findList_with_sort_without_pageable_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .sort(Sort.by("description").descending()));
+
+        Assertions.assertThat(result)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B", "A");
+    }
+
+    @Test
+    void limit_keeps_sort_from_pageable_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(0, 10, Sort.by("description").descending()))
+                        .limit(2));
+
+        Assertions.assertThat(result)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B");
     }
 
     @Test

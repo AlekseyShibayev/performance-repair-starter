@@ -12,6 +12,7 @@ import org.hibernate.jpa.QueryHints;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.query.QueryUtils;
 import org.springframework.stereotype.Repository;
@@ -169,10 +170,13 @@ public class EntityFinderImpl implements EntityFinder {
         Specification<E> specification = addNullSafePredicate(commonQuery.getSpecification());
 
         Ordering<E> ordering = commonQuery.getOrdering();
+        Sort sort = commonQuery.getSort() != null
+                ? commonQuery.getSort()
+                : pageable != null ? pageable.getSort() : Sort.unsorted();
         if (ordering != null) {
             specification = specification.and(ordering);
-        } else if (pageable != null && pageable.getSort().isSorted()) {
-            List<Order> orders = QueryUtils.toOrders(pageable.getSort(), root, criteriaBuilder);
+        } else if (sort.isSorted()) {
+            List<Order> orders = QueryUtils.toOrders(sort, root, criteriaBuilder);
             criteriaQuery.orderBy(orders);
         }
 
@@ -189,8 +193,8 @@ public class EntityFinderImpl implements EntityFinder {
 
         if (pageable != null && pageable.isPaged()) {
             switch (returnType) {
-                case SLICE -> setOffsetAndLimit(pageable, typedQuery);
-                case LIST -> setLimit(pageable, typedQuery);
+                case SLICE -> setOffsetAndLimit(pageable, typedQuery, pageable.getPageSize() + 1);
+                case LIST -> setOffsetAndLimit(pageable, typedQuery, pageable.getPageSize());
                 default -> throw new UnsupportedOperationException("[%s] not supported yet".formatted(returnType));
             }
         }
@@ -212,16 +216,9 @@ public class EntityFinderImpl implements EntityFinder {
         return (Expression<E>) expression;
     }
 
-    private <E> void setLimit(Pageable pageable, TypedQuery<E> typedQuery) {
-        int pageSize = pageable.getPageSize();
-        typedQuery.setMaxResults(pageSize);
-    }
-
-    private <E> void setOffsetAndLimit(Pageable pageable, TypedQuery<E> typedQuery) {
-        int pageSize = pageable.getPageSize();
-        int offset = pageable.getPageNumber() > 0 ? pageable.getPageNumber() * pageSize : 0;
-        typedQuery.setMaxResults(pageSize + 1);
-        typedQuery.setFirstResult(offset);
+    private <E> void setOffsetAndLimit(Pageable pageable, TypedQuery<E> typedQuery, int maxResults) {
+        typedQuery.setFirstResult((int) pageable.getOffset());
+        typedQuery.setMaxResults(maxResults);
     }
 
     private <E> Specification<E> addNullSafePredicate(Specification<E> specification) {
