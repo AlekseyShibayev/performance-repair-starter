@@ -3,6 +3,7 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -42,6 +43,18 @@ public class CommonQuery<E> {
 
     public CommonQuery<E> pageable(Pageable pageable) {
         this.pageable = pageable;
+        return this;
+    }
+
+    /**
+     * Shortcut for {@code pageable(PageRequest.of(0, limit))}.
+     * A later {@link #pageable(Pageable)} call replaces the limit (and vice versa).
+     */
+    public CommonQuery<E> limit(int limit) {
+        if (limit <= 0) {
+            throw new IllegalArgumentException("Limit must be greater than zero.");
+        }
+        this.pageable = PageRequest.of(0, limit);
         return this;
     }
 

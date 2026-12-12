@@ -2,6 +2,7 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 
 class CommonQueryTest {
 
@@ -19,5 +20,30 @@ class CommonQueryTest {
         Assertions.assertNotNull(commonQuery.getDynamicEntityGraph());
         Assertions.assertTrue(commonQuery.getDynamicEntityGraph().exist());
         Assertions.assertEquals(1, commonQuery.getDynamicEntityGraph().getEntityGraphNodes().size());
+    }
+
+    @Test
+    void limit_converts_to_first_page_pageable() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertEquals(0, commonQuery.getPageable().getPageNumber());
+        Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
+    }
+
+    @Test
+    void limit_must_be_greater_than_zero() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).limit(0));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).limit(-5));
+    }
+
+    @Test
+    void pageable_replaces_previous_limit() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .limit(5)
+                .pageable(Pageable.unpaged());
+
+        Assertions.assertFalse(commonQuery.getPageable().isPaged());
     }
 }
