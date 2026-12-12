@@ -295,10 +295,22 @@ class EntityFinderFindTest extends SpringBootTest {
 
         Assertions.assertThatThrownBy(() -> entityFinder.findSlice(
                         new CommonQuery<>(FirstInfo.class)
-                                .pageable(PageRequest.of(0, Integer.MAX_VALUE - 1))))
+                                .pageable(PageRequest.of(0, Integer.MAX_VALUE))))
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
-                .hasRootCauseMessage("Page size [2147483646] is too large for slice, maximum supported is [2147483645]."
+                .hasRootCauseMessage("Page size [2147483647] is too large for slice, maximum supported is [2147483646]."
                         + " Use keyset pagination for deep pages.");
+    }
+
+    @Test
+    void findSlice_accepts_max_supported_page_size() {
+        saveThreeInfos();
+
+        Slice<FirstInfo> result = entityFinder.findSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(0, Integer.MAX_VALUE - 1)));
+
+        Assertions.assertThat(result.hasNext()).isFalse();
+        Assertions.assertThat(result.getContent()).hasSize(3);
     }
 
     private List<FirstInfo> saveThreeInfos() {

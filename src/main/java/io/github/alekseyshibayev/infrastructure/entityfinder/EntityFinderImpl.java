@@ -226,10 +226,10 @@ public class EntityFinderImpl implements EntityFinder {
 
     private <E> void setSlicePagination(TypedQuery<E> typedQuery, Pageable pageable) {
         int pageSize = pageable.getPageSize();
-        if (pageSize >= Integer.MAX_VALUE - 1) {
+        if (pageSize == Integer.MAX_VALUE) {
             throw new IllegalArgumentException(
                     "Page size [%d] is too large for slice, maximum supported is [%d]. Use keyset pagination for deep pages."
-                            .formatted(pageSize, Integer.MAX_VALUE - 2));
+                            .formatted(pageSize, Integer.MAX_VALUE - 1));
         }
         setOffsetAndLimit(typedQuery, resolveOffset(pageable), pageSize + 1);
     }
