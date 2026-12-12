@@ -137,7 +137,7 @@ Slice<A> list = entityFinder.findSlice(query);
 var query = new CommonQuery<>(A.class)
         .where(specification)
         .pageable(pageable)
-        .with(A_.С)
+        .with(A_.C)
         .with(A_.B, B_.D)
         .with(A_.B, B_.E)
         .readOnly();
@@ -171,7 +171,7 @@ var bQuery = new CommonQuery<>(B.class)
         .with(B_.D)
         .with(B_.E)
         .readOnly();
-List<B> list = entityFinder.findList(query);
+List<B> list = entityFinder.findList(bQuery);
 ``` 
 Далее сложим List B в мапу A.id против List B и работаем с мапой в маппере.
 
@@ -198,10 +198,10 @@ public void run(Long id){
         var query = new CommonQuery<>(A.class)
             .where(ASpecification.idEq(id))
             .with(A_.B)
-            .with(A_.С)
+            .with(A_.C)
             .with(A_.B, B_.D)
-            .with(A_.B, B_.E)
-        List<B> list = entityFinder.findList(query);
+            .with(A_.B, B_.E);
+        List<A> list = entityFinder.findList(query);
         
         ... 
 }

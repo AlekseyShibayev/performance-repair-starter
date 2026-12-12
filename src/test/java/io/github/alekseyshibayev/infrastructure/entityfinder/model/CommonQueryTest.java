@@ -4,8 +4,25 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 class CommonQueryTest {
+
+    @Test
+    void specification_is_null_by_default() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class);
+
+        Assertions.assertNull(commonQuery.getSpecification());
+    }
+
+    @Test
+    void where_sets_specification() {
+        Specification<String> specification = (root, cq, cb) -> cb.conjunction();
+
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).where(specification);
+
+        Assertions.assertSame(specification, commonQuery.getSpecification());
+    }
 
     @Test
     void entityGraph_is_null_until_first_with_call() {
