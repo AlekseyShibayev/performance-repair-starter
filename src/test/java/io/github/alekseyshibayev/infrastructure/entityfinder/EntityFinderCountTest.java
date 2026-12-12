@@ -27,13 +27,13 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .specification(descriptionIs("A")))
+                                .where(descriptionIs("A")))
                 )
                 .isEqualTo(1);
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .specification(descriptionIs("D")))
+                                .where(descriptionIs("D")))
                 )
                 .isEqualTo(0);
     }
@@ -60,7 +60,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .specification(descriptionIs("D"))
+                                .where(descriptionIs("D"))
                                 .limit(10))
                 )
                 .isEqualTo(0);
@@ -110,7 +110,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .specification((root, cq, cb) -> {
+                                .where((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;
@@ -120,7 +120,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .specification((root, cq, cb) -> {
+                                .where((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;
@@ -131,7 +131,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .specification((root, cq, cb) -> {
+                                .where((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;

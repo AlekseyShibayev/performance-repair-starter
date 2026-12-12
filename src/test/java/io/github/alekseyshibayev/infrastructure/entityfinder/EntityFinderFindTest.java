@@ -39,7 +39,7 @@ class EntityFinderFindTest extends SpringBootTest {
 
         List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
-                        .specification(descriptionIs("B")));
+                        .where(descriptionIs("B")));
 
         Assertions.assertThat(result)
                 .hasSize(1)
@@ -234,7 +234,7 @@ class EntityFinderFindTest extends SpringBootTest {
 
         Slice<FirstInfo> result = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
-                        .specification(descriptionIs("B"))
+                        .where(descriptionIs("B"))
                         .pageable(PageRequest.of(0, 2)));
 
         Assertions.assertThat(result.hasNext()).isFalse();

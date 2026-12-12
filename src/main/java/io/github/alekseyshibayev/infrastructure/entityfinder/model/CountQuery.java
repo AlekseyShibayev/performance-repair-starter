@@ -27,7 +27,10 @@ public class CountQuery<E> {
      */
     private Integer limit;
 
-    public CountQuery<E> specification(Specification<E> specification) {
+    /**
+     * Predicate for the WHERE clause. Applied on top of the null safe predicate.
+     */
+    public CountQuery<E> where(Specification<E> specification) {
         this.specification = specification;
         return this;
     }

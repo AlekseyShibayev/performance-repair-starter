@@ -32,7 +32,10 @@ public class CommonQuery<E> {
     private DynamicEntityGraph dynamicEntityGraph;
 
 
-    public CommonQuery<E> specification(Specification<E> specification) {
+    /**
+     * Predicate for the WHERE clause. Applied on top of the null safe predicate.
+     */
+    public CommonQuery<E> where(Specification<E> specification) {
         this.specification = specification;
         return this;
     }

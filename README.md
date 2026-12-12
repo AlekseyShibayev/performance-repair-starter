@@ -99,7 +99,7 @@ List<A> list = entityFinder.findAsList(query);
 Псевдокод: хелпер `Ordering.desc` — планируемый статический шорткат.
 ```java
 var query = new CommonQuery<>(A.class)
-        .specification(specification)
+        .where(specification)
         .limit(10)
         .ordering(Ordering.desc("createdAt"));
 List<A> list = entityFinder.findList(query);
@@ -112,7 +112,7 @@ List<A> list = entityFinder.findList(query);
 Необходимо подготовить Specification самостоятельно.
 ```java
 var query = new CommonQuery<>(A.class)
-        .specification(specification)
+        .where(specification)
         .pageable(pageable)
         .readOnly();
 Slice<A> slice = entityFinder.findSlice(query);
@@ -123,7 +123,7 @@ Slice<A> slice = entityFinder.findSlice(query);
 Здесь удобно использовать динамический ентити граф (метод with - shortcut к нему) и metamodel.
 ```java
 var query = new CommonQuery<>(A.class)
-        .specification(specification)
+        .where(specification)
         .pageable(pageable)
         .with(A_.B)
         .readOnly();
@@ -135,7 +135,7 @@ Slice<A> list = entityFinder.findSlice(query);
 Допустим у них у всех связь one-to-one. Методом with необходимо рассказать, какие ветки тянуть. 
 ```java
 var query = new CommonQuery<>(A.class)
-        .specification(specification)
+        .where(specification)
         .pageable(pageable)
         .with(A_.С)
         .with(A_.B, B_.D)
@@ -159,7 +159,7 @@ A_2 B_4
 Например, для A-B 1:M, B-D 1:1, B-E 1:1 псевдокод будет выглядеть так: 
 ```java
 var aQuery = new CommonQuery<>(A.class)
-        .specification(specification)
+        .where(specification)
         .pageable(pageable)
         .readOnly();
 Slice<A> list = entityFinder.findSlice(aQuery);
@@ -167,7 +167,7 @@ Slice<A> list = entityFinder.findSlice(aQuery);
 var aIds = list.stream...;
 
 var bQuery = new CommonQuery<>(B.class)
-        .specification(BSpecification.idsIn(aIds))
+        .where(BSpecification.idsIn(aIds))
         .with(B_.D)
         .with(B_.E)
         .readOnly();
@@ -180,7 +180,7 @@ List<B> list = entityFinder.findList(query);
 Псевдокод примера A-B 1:1.
 ```java
 var query = new CommonQuery<>(A.class)
-    .specification(specification)
+    .where(specification)
     .pageable(pageable)
     .ordering((root, cq, cb) -> приджойнить к руту B, сделать cb.order по нужной колонке)
     .readOnly();
@@ -196,7 +196,7 @@ Native, JPQL, Specification - как удобней.
 @Transactional
 public void run(Long id){
         var query = new CommonQuery<>(A.class)
-            .specification(ASpecification.idEq(id))
+            .where(ASpecification.idEq(id))
             .with(A_.B)
             .with(A_.С)
             .with(A_.B, B_.D)

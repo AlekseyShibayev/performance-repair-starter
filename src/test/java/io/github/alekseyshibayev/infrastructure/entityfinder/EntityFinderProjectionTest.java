@@ -40,7 +40,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
                 resultList.stream().map(FirstInfo::getDescription).toList());
 
         var filteredQuery = new CommonQuery<>(FirstInfo.class)
-                .specification(descriptionIs("A"));
+                .where(descriptionIs("A"));
         List<String> filteredNames = entityFinder.findColumnList(filteredQuery, "description");
 
         Assertions.assertThat(filteredNames).hasSize(1);
