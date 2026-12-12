@@ -26,7 +26,10 @@ public class CommonQuery<E> {
 
     private boolean readOnly;
     private Integer maximumExecutionTime; // Time in ms and must be 500 ms or more
-    private DynamicEntityGraph dynamicEntityGraph = new DynamicEntityGraph();
+    /**
+     * Created lazily on first {@link #with(String...)} call, null when no entity graph is requested.
+     */
+    private DynamicEntityGraph dynamicEntityGraph;
 
 
     /**
@@ -45,8 +48,15 @@ public class CommonQuery<E> {
      * .with(B)
      */
     public CommonQuery<E> with(String... path) {
+        if (dynamicEntityGraph == null) {
+            dynamicEntityGraph = new DynamicEntityGraph();
+        }
         dynamicEntityGraph.with(path);
         return this;
+    }
+
+    public boolean hasDynamicEntityGraph() {
+        return dynamicEntityGraph != null && dynamicEntityGraph.exist();
     }
 
     /**

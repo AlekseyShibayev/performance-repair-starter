@@ -144,6 +144,16 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
+    void findList_without_entity_graph_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class).setDynamicEntityGraph(null));
+
+        Assertions.assertThat(result).hasSize(3);
+    }
+
+    @Test
     void findSlice_test() {
         saveThreeInfos();
 
