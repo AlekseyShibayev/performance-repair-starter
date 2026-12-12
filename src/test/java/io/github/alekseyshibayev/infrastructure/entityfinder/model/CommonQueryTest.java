@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 
 class CommonQueryTest {
 
@@ -33,15 +32,6 @@ class CommonQueryTest {
     }
 
     @Test
-    void limit_keeps_previously_set_sort() {
-        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
-                .pageable(PageRequest.of(0, 10, Sort.by("name").descending()))
-                .limit(5);
-
-        Assertions.assertEquals(Sort.by("name").descending(), commonQuery.getPageable().getSort());
-    }
-
-    @Test
     void limit_must_be_greater_than_zero() {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new CommonQuery<>(String.class).limit(0));
@@ -50,11 +40,43 @@ class CommonQueryTest {
     }
 
     @Test
-    void pageable_replaces_previous_limit() {
+    void limit_after_pageable_fails() {
         CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
-                .limit(5)
                 .pageable(Pageable.unpaged());
 
-        Assertions.assertFalse(commonQuery.getPageable().isPaged());
+        Assertions.assertThrows(IllegalStateException.class, () -> commonQuery.limit(5));
+    }
+
+    @Test
+    void pageable_after_limit_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> commonQuery.pageable(Pageable.unpaged()));
+    }
+
+    @Test
+    void second_limit_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertThrows(IllegalStateException.class, () -> commonQuery.limit(3));
+    }
+
+    @Test
+    void second_pageable_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .pageable(Pageable.unpaged());
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> commonQuery.pageable(PageRequest.of(0, 5)));
+    }
+
+    @Test
+    void ordering_does_not_conflict_with_limit() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .limit(5)
+                .ordering(Ordering.desc("name"));
+
+        Assertions.assertNotNull(commonQuery.getOrdering());
     }
 }

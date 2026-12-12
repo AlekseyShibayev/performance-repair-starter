@@ -104,6 +104,7 @@ var query = new CommonQuery<>(A.class)
 List<A> list = entityFinder.findList(query);
 ```
 Для второй страницы передайте `Pageable` — `findList` учитывает и offset, и pageSize.
+`limit` и `pageable` взаимоисключающие: выберите либо REST-путь, либо ручной.
 
 ### 2. Страница для фронта, кейс Slice для infinite scroll.
 Обычно в этом кейсе приходит Pageable, и предикат в виде POJO или String query.
