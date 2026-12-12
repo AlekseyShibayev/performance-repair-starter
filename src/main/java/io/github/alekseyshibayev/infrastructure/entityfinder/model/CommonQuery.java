@@ -19,14 +19,10 @@ public class CommonQuery<E> {
     private Specification<E> specification;
 
     /**
-     * If ordering != null sort (pageable.sort and {@link #sort(Sort)}) will be ignored.
+     * If ordering != null pageable.sort will be ignored.
      */
     private Ordering<E> ordering;
     private Pageable pageable;
-    /**
-     * Sort without pagination. Has priority over pageable.sort.
-     */
-    private Sort sort;
 
     private boolean readOnly;
     private Duration timeout;
@@ -48,33 +44,28 @@ public class CommonQuery<E> {
 
     public CommonQuery<E> pageable(Pageable pageable) {
         this.pageable = pageable;
-        this.sort = null;
         return this;
     }
 
     /**
-     * Sort without pagination, for example when result must be limited by {@link #limit(int)}.
-     * Wins over pageable.sort, a later {@link #pageable(Pageable)} call replaces it.
-     */
-    public CommonQuery<E> sort(Sort sort) {
-        this.sort = sort;
-        if (pageable != null && pageable.isPaged()) {
-            this.pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
-        }
-        return this;
-    }
-
-    /**
-     * Shortcut for {@code pageable(PageRequest.of(0, limit, currentSort))}.
-     * Sort already set by {@link #sort(Sort)} or pageable.sort is preserved.
+     * Shortcut for {@code pageable(PageRequest.of(0, limit, pageable.sort))}.
+     * Sort of the already set pageable is preserved.
      * A later {@link #pageable(Pageable)} call replaces the limit (and vice versa).
      */
     public CommonQuery<E> limit(int limit) {
+        Sort currentSort = pageable != null ? pageable.getSort() : Sort.unsorted();
+        return limit(limit, currentSort);
+    }
+
+    /**
+     * Shortcut for {@code pageable(PageRequest.of(0, limit, sort))}.
+     * Use {@link #ordering(Ordering)} instead when sort column is not in the root entity.
+     */
+    public CommonQuery<E> limit(int limit, Sort sort) {
         if (limit <= 0) {
             throw new IllegalArgumentException("Limit must be greater than zero.");
         }
-        Sort currentSort = sort != null ? sort : pageable != null ? pageable.getSort() : Sort.unsorted();
-        this.pageable = PageRequest.of(0, limit, currentSort);
+        this.pageable = PageRequest.of(0, limit, sort != null ? sort : Sort.unsorted());
         return this;
     }
 

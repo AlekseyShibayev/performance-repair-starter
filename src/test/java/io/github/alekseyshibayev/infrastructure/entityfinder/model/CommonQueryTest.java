@@ -33,33 +33,22 @@ class CommonQueryTest {
     }
 
     @Test
-    void limit_keeps_previously_set_sort() {
+    void limit_with_sort_sets_pageable_sort() {
         CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
-                .sort(Sort.by("name").descending())
-                .limit(5);
+                .limit(5, Sort.by("name").descending());
 
+        Assertions.assertEquals(0, commonQuery.getPageable().getPageNumber());
+        Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
         Assertions.assertEquals(Sort.by("name").descending(), commonQuery.getPageable().getSort());
     }
 
     @Test
-    void sort_rebuilds_paged_pageable() {
+    void limit_keeps_previously_set_sort() {
         CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
-                .pageable(PageRequest.of(1, 5))
-                .sort(Sort.by("name"));
+                .pageable(PageRequest.of(0, 10, Sort.by("name").descending()))
+                .limit(5);
 
-        Assertions.assertEquals(1, commonQuery.getPageable().getPageNumber());
-        Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
-        Assertions.assertEquals(Sort.by("name"), commonQuery.getPageable().getSort());
-    }
-
-    @Test
-    void pageable_replaces_previous_sort() {
-        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
-                .sort(Sort.by("name"))
-                .pageable(PageRequest.of(0, 5, Sort.by("id")));
-
-        Assertions.assertNull(commonQuery.getSort());
-        Assertions.assertEquals(Sort.by("id"), commonQuery.getPageable().getSort());
+        Assertions.assertEquals(Sort.by("name").descending(), commonQuery.getPageable().getSort());
     }
 
     @Test
@@ -68,6 +57,12 @@ class CommonQueryTest {
                 () -> new CommonQuery<>(String.class).limit(0));
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new CommonQuery<>(String.class).limit(-5));
+    }
+
+    @Test
+    void limit_with_sort_must_be_greater_than_zero() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).limit(0, Sort.by("name")));
     }
 
     @Test

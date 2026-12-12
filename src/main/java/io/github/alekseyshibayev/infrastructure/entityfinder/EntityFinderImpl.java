@@ -170,9 +170,7 @@ public class EntityFinderImpl implements EntityFinder {
         Specification<E> specification = addNullSafePredicate(commonQuery.getSpecification());
 
         Ordering<E> ordering = commonQuery.getOrdering();
-        Sort sort = commonQuery.getSort() != null
-                ? commonQuery.getSort()
-                : pageable != null ? pageable.getSort() : Sort.unsorted();
+        Sort sort = pageable != null ? pageable.getSort() : Sort.unsorted();
         if (ordering != null) {
             specification = specification.and(ordering);
         } else if (sort.isSorted()) {

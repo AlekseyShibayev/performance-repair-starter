@@ -77,26 +77,12 @@ class EntityFinderFindTest extends SpringBootTest {
 
         List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
-                        .limit(2)
-                        .sort(Sort.by("description").descending()));
+                        .limit(2, Sort.by("description").descending()));
 
         Assertions.assertThat(result)
                 .hasSize(2)
                 .extracting(FirstInfo::getDescription)
                 .containsExactly("C", "B");
-    }
-
-    @Test
-    void findList_with_sort_without_pageable_test() {
-        saveThreeInfos();
-
-        List<FirstInfo> result = entityFinder.findList(
-                new CommonQuery<>(FirstInfo.class)
-                        .sort(Sort.by("description").descending()));
-
-        Assertions.assertThat(result)
-                .extracting(FirstInfo::getDescription)
-                .containsExactly("C", "B", "A");
     }
 
     @Test
