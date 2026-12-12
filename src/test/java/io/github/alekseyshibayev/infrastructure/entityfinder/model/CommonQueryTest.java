@@ -73,8 +73,19 @@ class CommonQueryTest {
 
     @Test
     void null_pageable_fails() {
-        Assertions.assertThrows(NullPointerException.class,
+        NullPointerException exception = Assertions.assertThrows(NullPointerException.class,
                 () -> new CommonQuery<>(String.class).pageable(null));
+
+        Assertions.assertEquals(
+                "Pageable must not be null. Use Pageable.unpaged() instead.", exception.getMessage());
+    }
+
+    @Test
+    void unpaged_pageable_is_explicit_no_pagination() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .pageable(Pageable.unpaged());
+
+        Assertions.assertFalse(commonQuery.getPageable().isPaged());
     }
 
     @Test
