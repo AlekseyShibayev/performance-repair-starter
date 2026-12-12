@@ -67,18 +67,46 @@ class ThreadLocalTransactionCacheTest extends SpringBootTest {
     }
 
     @Test
+    void with_transaction_null_value_not_cached_by_default() {
+        AtomicInteger supplierCallCount = new AtomicInteger();
+
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            transactionCache.get(CACHE_NAME, () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.get(CACHE_NAME, () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+
+            Assertions.assertThat(supplierCallCount).hasValue(4);
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
     void with_transaction_null_value_cached_and_supplier_called_once() {
         AtomicInteger supplierCallCount = new AtomicInteger();
 
         transactionTemplate.executeWithoutResult(transactionStatus -> {
-            Object first = transactionCache.get(CACHE_NAME, () -> {
+            Object first = transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
-            Object second = transactionCache.get(CACHE_NAME, () -> {
+            }, Objects::isNull);
+            Object second = transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, Objects::isNull);
 
             Assertions.assertThat(first).isNull();
             Assertions.assertThat(second).isNull();
@@ -113,15 +141,15 @@ class ThreadLocalTransactionCacheTest extends SpringBootTest {
         AtomicInteger supplierCallCount = new AtomicInteger();
 
         transactionTemplate.executeWithoutResult(transactionStatus -> {
-            transactionCache.get(CACHE_NAME, () -> {
+            transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, v -> true);
             transactionCache.evict();
-            transactionCache.get(CACHE_NAME, () -> {
+            transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, v -> true);
 
             Assertions.assertThat(supplierCallCount).hasValue(2);
         });
@@ -137,15 +165,15 @@ class ThreadLocalTransactionCacheTest extends SpringBootTest {
             transactionCache.get(CACHE_NAME, "key_1", () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, v -> true);
             transactionCache.get(CACHE_NAME, "key_2", () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, v -> true);
             transactionCache.get(CACHE_NAME, "key_1", () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            });
+            }, v -> true);
 
             Assertions.assertThat(supplierCallCount).hasValue(2);
         });
