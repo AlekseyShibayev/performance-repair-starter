@@ -16,6 +16,7 @@ import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Duration;
 import java.util.List;
 
 class EntityFinderFindTest extends SpringBootTest {
@@ -119,7 +120,7 @@ class EntityFinderFindTest extends SpringBootTest {
 
         List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
-                        .maximumExecutionTime(500));
+                        .timeout(Duration.ofMillis(500)));
 
         Assertions.assertThat(result).hasSize(3);
     }

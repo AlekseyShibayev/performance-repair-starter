@@ -6,6 +6,8 @@ import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Duration;
+
 @Getter
 @Accessors(chain = true)
 @ToString
@@ -18,7 +20,7 @@ public class CountQuery<E> {
     /**
      * Time in ms and must be 500 ms or more.
      */
-    private Integer maximumExecutionTime;
+    private Duration timeout;
 
     /**
      * Need for limit optimization.
@@ -32,8 +34,8 @@ public class CountQuery<E> {
         return this;
     }
 
-    public CountQuery<E> maximumExecutionTime(Integer maximumExecutionTime) {
-        this.maximumExecutionTime = maximumExecutionTime;
+    public CountQuery<E> timeout(Duration timeout) {
+        this.timeout = timeout;
         return this;
     }
 

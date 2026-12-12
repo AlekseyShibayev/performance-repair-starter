@@ -69,7 +69,7 @@ class CommonQuery<E> {
     Ordering<E> ordering;
     Pageable pageable;
     boolean readOnly;
-    Integer maximumExecutionTime;
+    Duration timeout;
     DynamicEntityGraph dynamicEntityGraph;
 ```
 

@@ -25,6 +25,7 @@ import javax.persistence.criteria.CriteriaQuery;
 import javax.persistence.criteria.Expression;
 import javax.persistence.criteria.Order;
 import javax.persistence.criteria.Root;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
@@ -116,9 +117,9 @@ public class EntityFinderImpl implements EntityFinder {
         TypedQuery<Long> typedQuery = entityManager.createQuery(criteriaQuery);
 
         /** Execution time */
-        Integer maximumExecutionTime = countQuery.getMaximumExecutionTime();
-        if (maximumExecutionTime != null && maximumExecutionTime > 0) {
-            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, maximumExecutionTime);
+        Duration timeout = countQuery.getTimeout();
+        if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
+            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, (int) timeout.toMillis());
         }
 
         /** Limit optimization part 2 */
@@ -198,9 +199,9 @@ public class EntityFinderImpl implements EntityFinder {
             typedQuery.setHint(QueryHints.HINT_READONLY, true);
         }
 
-        Integer maximumExecutionTime = commonQuery.getMaximumExecutionTime();
-        if (maximumExecutionTime != null && maximumExecutionTime > 0) {
-            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, maximumExecutionTime);
+        Duration timeout = commonQuery.getTimeout();
+        if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
+            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, (int) timeout.toMillis());
         }
 
         return typedQuery.getResultList();

@@ -7,6 +7,8 @@ import lombok.experimental.Accessors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Duration;
+
 @Getter
 @Accessors(chain = true)
 @ToString
@@ -23,7 +25,7 @@ public class CommonQuery<E> {
     private Pageable pageable;
 
     private boolean readOnly;
-    private Integer maximumExecutionTime; // Time in ms and must be 500 ms or more
+    private Duration timeout;
     /**
      * Created lazily on first {@link #with(String...)} call, null when no entity graph is requested.
      */
@@ -45,8 +47,8 @@ public class CommonQuery<E> {
         return this;
     }
 
-    public CommonQuery<E> maximumExecutionTime(Integer maximumExecutionTime) {
-        this.maximumExecutionTime = maximumExecutionTime;
+    public CommonQuery<E> timeout(Duration timeout) {
+        this.timeout = timeout;
         return this;
     }
 

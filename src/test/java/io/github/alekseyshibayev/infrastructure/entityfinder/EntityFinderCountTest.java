@@ -9,6 +9,7 @@ import io.github.alekseyshibayev.test_domain.entity.SecondInfo;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 class EntityFinderCountTest extends SpringBootTest {
@@ -98,7 +99,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .maximumExecutionTime(500))
+                                .timeout(Duration.ofMillis(500)))
                 )
                 .isEqualTo(3);
     }
