@@ -71,8 +71,12 @@ public class CommonQuery<E> {
         return this;
     }
 
+    /**
+     * @param timeout duration in [500, 2147483000] ms, or null for no timeout
+     * @throws IllegalArgumentException for non-null values outside the supported range
+     */
     public CommonQuery<E> timeout(Duration timeout) {
-        this.timeout = timeout;
+        this.timeout = Timeouts.validate(timeout);
         return this;
     }
 

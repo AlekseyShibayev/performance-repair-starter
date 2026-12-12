@@ -19,7 +19,7 @@ public interface EntityFinder {
      * 2. specification: if specification exist - then add null safe predicate 2=2
      * 3. pageable: if pageable exist - then add sorting and pagination logic (offset + pageSize, without count(*))
      * 4. readOnly: if readOnly true - add readOnly as hint
-     * 5. timeout: if timeout is positive - add timeout hint, converted to milliseconds
+     * 5. timeout: if timeout is set (500..2147483000 ms, validated) - add timeout hint in milliseconds
      */
     <E> List<E> findList(CommonQuery<E> commonQuery);
 
@@ -30,7 +30,7 @@ public interface EntityFinder {
      * 2. specification: if specification exist - then add null safe predicate 2=2
      * 3. pageable: if pageable exist - then add sorting and pagination logic
      * 4. readOnly: if readOnly true - add readOnly as hint
-     * 5. timeout: if timeout is positive - add timeout hint, converted to milliseconds
+     * 5. timeout: if timeout is set (500..2147483000 ms, validated) - add timeout hint in milliseconds
      */
     <E> Slice<E> findSlice(CommonQuery<E> commonQuery);
 
@@ -45,7 +45,7 @@ public interface EntityFinder {
      * Common method for sql count(*), with criteria API.
      * support:
      * 1. specification: if specification exist - then add null safe predicate 2=2
-     * 2. timeout: if timeout is positive - add timeout hint, converted to milliseconds
+     * 2. timeout: if timeout is set (500..2147483000 ms, validated) - add timeout hint in milliseconds
      * 3. limit optimization: sql example: select 1 from X where Y limit Z
      * WARNING: if you use joins and result set contains more than one row for one entity:
      * - specification must contain criteriaQuery.distinct(true)

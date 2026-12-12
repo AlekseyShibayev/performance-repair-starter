@@ -267,6 +267,27 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
+    void findList_uses_pageable_offset_instead_of_page_number_times_page_size() {
+        saveThreeInfos();
+
+        // pageNumber * pageSize would be 4 and return nothing, getOffset must win
+        Pageable customPageable = new PageRequest(2, 2, Sort.by("description")) {
+            @Override
+            public long getOffset() {
+                return 1;
+            }
+        };
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(customPageable));
+
+        Assertions.assertThat(result)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("B", "C");
+    }
+
+    @Test
     void findList_with_too_large_offset_fails_with_clear_message() {
         saveThreeInfos();
 
