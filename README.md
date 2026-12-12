@@ -100,7 +100,7 @@ List<A> list = entityFinder.findAsList(query);
 var query = new CommonQuery<>(A.class)
         .specification(specification)
         .limit(10)
-        .ordering((root, cq, cb) -> cq.orderBy(cb.desc(root.get("createdAt"))));
+        .ordering(Ordering.desc("createdAt"));
 List<A> list = entityFinder.findList(query);
 ```
 Для второй страницы передайте `Pageable` — `findList` учитывает и offset, и pageSize.

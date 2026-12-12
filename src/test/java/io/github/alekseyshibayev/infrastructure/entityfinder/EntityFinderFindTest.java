@@ -2,6 +2,7 @@ package io.github.alekseyshibayev.infrastructure.entityfinder;
 
 import io.github.alekseyshibayev.configuration.SpringBootTest;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.CommonQuery;
+import io.github.alekseyshibayev.infrastructure.entityfinder.model.Ordering;
 import io.github.alekseyshibayev.test_domain.entity.First;
 import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
 import io.github.alekseyshibayev.test_domain.entity.Second;
@@ -78,10 +79,7 @@ class EntityFinderFindTest extends SpringBootTest {
         List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .limit(2)
-                        .ordering((root, cq, cb) -> {
-                            cq.orderBy(cb.desc(root.get("description")));
-                            return null;
-                        }));
+                        .ordering(Ordering.desc("description")));
 
         Assertions.assertThat(result)
                 .hasSize(2)
