@@ -190,13 +190,7 @@ public class EntityFinderImpl implements EntityFinder {
         }
 
         if (pageable != null && pageable.isPaged()) {
-            long offsetAsLong = pageable.getOffset();
-            if (offsetAsLong > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException(
-                        "Page offset [%d] is too large, maximum supported is [%d]. Use keyset pagination for deep pages."
-                                .formatted(offsetAsLong, Integer.MAX_VALUE));
-            }
-            int offset = (int) offsetAsLong;
+            int offset = resolveOffset(pageable);
             switch (returnType) {
                 case SLICE -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize() + 1);
                 case LIST -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize());
@@ -219,6 +213,16 @@ public class EntityFinderImpl implements EntityFinder {
     @SuppressWarnings("unchecked")
     private <E> Expression<E> asExpression(Expression<?> expression) {
         return (Expression<E>) expression;
+    }
+
+    private int resolveOffset(Pageable pageable) {
+        long offset = pageable.getOffset();
+        if (offset > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException(
+                    "Page offset [%d] is too large, maximum supported is [%d]. Use keyset pagination for deep pages."
+                            .formatted(offset, Integer.MAX_VALUE));
+        }
+        return (int) offset;
     }
 
     private <E> void setOffsetAndLimit(TypedQuery<E> typedQuery, int offset, int maxResults) {
