@@ -17,7 +17,7 @@ public interface EntityFinder {
      * support:
      * 1. entityGraph: v2 experimental, any @Entity, infinity depth
      * 2. specification: if specification exist - then add null safe predicate 2=2
-     * 3. pageable: if pageable exist - then add sorting and pagination logic, pagination as limit only
+     * 3. pageable: if pageable exist - then add sorting and pagination logic (offset + pageSize, without count(*))
      * 4. readOnly: if readOnly true - add readOnly as hint
      * 5. timeout: if timeout is positive - add timeout hint, converted to milliseconds
      */

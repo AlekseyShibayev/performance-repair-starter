@@ -2,6 +2,8 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 class CommonQueryTest {
 
@@ -19,5 +21,71 @@ class CommonQueryTest {
         Assertions.assertNotNull(commonQuery.getDynamicEntityGraph());
         Assertions.assertTrue(commonQuery.getDynamicEntityGraph().exist());
         Assertions.assertEquals(1, commonQuery.getDynamicEntityGraph().getEntityGraphNodes().size());
+    }
+
+    @Test
+    void limit_converts_to_first_page_pageable() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertEquals(0, commonQuery.getPageable().getPageNumber());
+        Assertions.assertEquals(5, commonQuery.getPageable().getPageSize());
+    }
+
+    @Test
+    void limit_must_be_greater_than_zero() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).limit(0));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).limit(-5));
+    }
+
+    @Test
+    void limit_after_pageable_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .pageable(Pageable.unpaged());
+
+        Assertions.assertThrows(IllegalStateException.class, () -> commonQuery.limit(5));
+    }
+
+    @Test
+    void pageable_after_limit_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> commonQuery.pageable(Pageable.unpaged()));
+    }
+
+    @Test
+    void second_limit_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).limit(5);
+
+        Assertions.assertThrows(IllegalStateException.class, () -> commonQuery.limit(3));
+    }
+
+    @Test
+    void second_pageable_fails() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .pageable(Pageable.unpaged());
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> commonQuery.pageable(PageRequest.of(0, 5)));
+    }
+
+    @Test
+    void null_pageable_fails() {
+        Assertions.assertThrows(NullPointerException.class,
+                () -> new CommonQuery<>(String.class).pageable(null));
+    }
+
+    @Test
+    void ordering_does_not_conflict_with_limit() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .limit(5)
+                .ordering((root, cq, cb) -> {
+                    cq.orderBy(cb.asc(root.get("name")));
+                    return null;
+                });
+
+        Assertions.assertNotNull(commonQuery.getOrdering());
     }
 }

@@ -51,20 +51,60 @@ class EntityFinderFindTest extends SpringBootTest {
     void findList_with_pageable_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findList(
+        List<FirstInfo> firstPage = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .pageable(PageRequest.of(0, 2, Sort.by("description"))));
+
+        Assertions.assertThat(firstPage)
+                .hasSize(2)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("A", "B");
+
+        // for list pageable works as offset + limit
+        List<FirstInfo> secondPage = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(1, 2, Sort.by("description"))));
+
+        Assertions.assertThat(secondPage)
+                .hasSize(1)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C");
+    }
+
+    @Test
+    void findList_with_limit_and_ordering_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .limit(2)
+                        .ordering((root, cq, cb) -> {
+                            cq.orderBy(cb.desc(root.get("description")));
+                            return null;
+                        }));
+
+        Assertions.assertThat(result)
+                .hasSize(2)
+                .extracting(FirstInfo::getDescription)
+                .containsExactly("C", "B");
+    }
+
+    @Test
+    void findList_with_limit_test() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .limit(2)
+                        .ordering((root, cq, cb) -> {
+                            cq.orderBy(cb.asc(root.get("description")));
+                            return null;
+                        }));
 
         Assertions.assertThat(result)
                 .hasSize(2)
                 .extracting(FirstInfo::getDescription)
                 .containsExactly("A", "B");
-
-        // for list pageable works as limit only, offset is ignored
-        Assertions.assertThat(entityFinder.findList(
-                        new CommonQuery<>(FirstInfo.class)
-                                .pageable(PageRequest.of(1, 2))))
-                .hasSize(2);
     }
 
     @Test
@@ -224,6 +264,41 @@ class EntityFinderFindTest extends SpringBootTest {
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
                 .hasRootCauseMessage("pageable must be paged");
+    }
+
+    @Test
+    void findList_with_too_large_offset_fails_with_clear_message() {
+        saveThreeInfos();
+
+        Assertions.assertThatThrownBy(() -> entityFinder.findList(
+                        new CommonQuery<>(FirstInfo.class)
+                                .pageable(PageRequest.of(2, Integer.MAX_VALUE))))
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("Page offset [4294967294] is too large, maximum supported is [2147483647]."
+                        + " Use keyset pagination for deep pages.");
+    }
+
+    @Test
+    void findList_accepts_any_positive_page_size() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(0, Integer.MAX_VALUE - 1)));
+
+        Assertions.assertThat(result).hasSize(3);
+    }
+
+    @Test
+    void findSlice_with_too_large_page_size_fails_with_clear_message() {
+        saveThreeInfos();
+
+        Assertions.assertThatThrownBy(() -> entityFinder.findSlice(
+                        new CommonQuery<>(FirstInfo.class)
+                                .pageable(PageRequest.of(0, Integer.MAX_VALUE - 1))))
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("Page size [2147483646] is too large for slice, maximum supported is [2147483645]."
+                        + " Use keyset pagination for deep pages.");
     }
 
     private List<FirstInfo> saveThreeInfos() {
