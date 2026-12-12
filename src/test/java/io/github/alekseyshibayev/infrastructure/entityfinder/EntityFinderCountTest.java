@@ -26,13 +26,13 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setSpecification(descriptionIs("A")))
+                                .specification(descriptionIs("A")))
                 )
                 .isEqualTo(1);
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setSpecification(descriptionIs("D")))
+                                .specification(descriptionIs("D")))
                 )
                 .isEqualTo(0);
     }
@@ -47,20 +47,20 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setLimit(2))
+                                .limit(2))
                 )
                 .isEqualTo(2);
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setLimit(10))
+                                .limit(10))
                 )
                 .isEqualTo(3);
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setSpecification(descriptionIs("D"))
-                                .setLimit(10))
+                                .specification(descriptionIs("D"))
+                                .limit(10))
                 )
                 .isEqualTo(0);
     }
@@ -75,14 +75,14 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThatThrownBy(() -> entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setLimit(0))
+                                .limit(0))
                 )
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Limit must be greater than zero.");
 
         Assertions.assertThatThrownBy(() -> entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setLimit(-5))
+                                .limit(-5))
                 )
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Limit must be greater than zero.");
@@ -98,7 +98,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(FirstInfo.class)
-                                .setMaximumExecutionTime(500))
+                                .maximumExecutionTime(500))
                 )
                 .isEqualTo(3);
     }
@@ -109,7 +109,7 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .setSpecification((root, cq, cb) -> {
+                                .specification((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;
@@ -119,23 +119,23 @@ class EntityFinderCountTest extends SpringBootTest {
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .setSpecification((root, cq, cb) -> {
+                                .specification((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;
                                 })
-                                .setLimit(2) // limit optimisation will not work
+                                .limit(2) // limit optimisation will not work
                 ))
                 .isEqualTo(3);
 
         Assertions.assertThat(entityFinder.count(
                         new CountQuery<>(First.class)
-                                .setSpecification((root, cq, cb) -> {
+                                .specification((root, cq, cb) -> {
                                     cq.distinct(true);
                                     root.join("seconds");
                                     return null;
                                 })
-                                .setLimit(10) // limit optimisation will not work
+                                .limit(10) // limit optimisation will not work
                 ))
                 .isEqualTo(3);
     }

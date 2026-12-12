@@ -99,8 +99,8 @@ List<A> list = entityFinder.findAsList(query);
 Необходимо подготовить Specification самостоятельно.
 ```java
 var query = new CommonQuery<>(A.class)
-        .setSpecification(specification)
-        .setPageable(pageable)
+        .specification(specification)
+        .pageable(pageable)
         .readOnly();
 Slice<A> slice = entityFinder.findSlice(query);
 ```
@@ -110,8 +110,8 @@ Slice<A> slice = entityFinder.findSlice(query);
 Здесь удобно использовать динамический ентити граф (метод with - shortcut к нему) и metamodel.
 ```java
 var query = new CommonQuery<>(A.class)
-        .setSpecification(specification)
-        .setPageable(pageable)
+        .specification(specification)
+        .pageable(pageable)
         .with(A_.B)
         .readOnly();
 Slice<A> list = entityFinder.findSlice(query);
@@ -122,8 +122,8 @@ Slice<A> list = entityFinder.findSlice(query);
 Допустим у них у всех связь one-to-one. Методом with необходимо рассказать, какие ветки тянуть. 
 ```java
 var query = new CommonQuery<>(A.class)
-        .setSpecification(specification)
-        .setPageable(pageable)
+        .specification(specification)
+        .pageable(pageable)
         .with(A_.С)
         .with(A_.B, B_.D)
         .with(A_.B, B_.E)
@@ -146,15 +146,15 @@ A_2 B_4
 Например, для A-B 1:M, B-D 1:1, B-E 1:1 псевдокод будет выглядеть так: 
 ```java
 var aQuery = new CommonQuery<>(A.class)
-        .setSpecification(specification)
-        .setPageable(pageable)
+        .specification(specification)
+        .pageable(pageable)
         .readOnly();
 Slice<A> list = entityFinder.findSlice(aQuery);
 
 var aIds = list.stream...;
 
 var bQuery = new CommonQuery<>(B.class)
-        .setSpecification(BSpecification.idsIn(aIds))
+        .specification(BSpecification.idsIn(aIds))
         .with(B_.D)
         .with(B_.E)
         .readOnly();
@@ -167,9 +167,9 @@ List<B> list = entityFinder.findList(query);
 Псевдокод примера A-B 1:1.
 ```java
 var query = new CommonQuery<>(A.class)
-    .setSpecification(specification)
-    .setPageable(pageable)
-    .setOrdering((root, cq, cb) -> приджойнить к руту B, сделать cb.order по нужной колонке)
+    .specification(specification)
+    .pageable(pageable)
+    .ordering((root, cq, cb) -> приджойнить к руту B, сделать cb.order по нужной колонке)
     .readOnly();
 Slice<A> list = entityFinder.findSlice(query);
 ``` 
@@ -183,7 +183,7 @@ Native, JPQL, Specification - как удобней.
 @Transactional
 public void run(Long id){
         var query = new CommonQuery<>(A.class)
-            .setSpecification(ASpecification.idEq(id))
+            .specification(ASpecification.idEq(id))
             .with(A_.B)
             .with(A_.С)
             .with(A_.B, B_.D)

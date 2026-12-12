@@ -2,14 +2,12 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 @Getter
-@Setter
 @Accessors(chain = true)
 @ToString
 @RequiredArgsConstructor
@@ -31,6 +29,26 @@ public class CommonQuery<E> {
      */
     private DynamicEntityGraph dynamicEntityGraph;
 
+
+    public CommonQuery<E> specification(Specification<E> specification) {
+        this.specification = specification;
+        return this;
+    }
+
+    public CommonQuery<E> ordering(Ordering<E> ordering) {
+        this.ordering = ordering;
+        return this;
+    }
+
+    public CommonQuery<E> pageable(Pageable pageable) {
+        this.pageable = pageable;
+        return this;
+    }
+
+    public CommonQuery<E> maximumExecutionTime(Integer maximumExecutionTime) {
+        this.maximumExecutionTime = maximumExecutionTime;
+        return this;
+    }
 
     /**
      * This method need for modify CommonQuery by parameters for entity graph.

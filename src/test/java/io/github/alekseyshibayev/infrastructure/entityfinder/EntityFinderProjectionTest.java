@@ -40,7 +40,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
                 resultList.stream().map(FirstInfo::getDescription).toList());
 
         var filteredQuery = new CommonQuery<>(FirstInfo.class)
-                .setSpecification(descriptionIs("A"));
+                .specification(descriptionIs("A"));
         List<String> filteredNames = entityFinder.findColumnList(filteredQuery, "description");
 
         Assertions.assertThat(filteredNames).hasSize(1);
@@ -81,7 +81,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
         ));
 
         var query = new CommonQuery<>(FirstInfo.class)
-                .setPageable(PageRequest.of(0, 2, Sort.by("description")));
+                .pageable(PageRequest.of(0, 2, Sort.by("description")));
 
         Slice<Long> ids = entityFinder.findColumnSlice(query, "id");
         Assertions.assertThat(ids.getContent()).hasSize(2);
@@ -121,7 +121,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
                 .collect(Collectors.toMap(FirstInfo::getId, Function.identity()));
 
         var firstPageQuery = new CommonQuery<>(FirstInfo.class)
-                .setPageable(PageRequest.of(0, 1, Sort.by("description")));
+                .pageable(PageRequest.of(0, 1, Sort.by("description")));
         Slice<Long> firstSlice = entityFinder.findColumnSlice(firstPageQuery, "id");
         Assertions.assertThat(firstSlice.hasNext()).isTrue();
         List<Long> firstIds = firstSlice.getContent();
@@ -129,14 +129,14 @@ class EntityFinderProjectionTest extends SpringBootTest {
         Assertions.assertThat(infoById.get(firstIds.get(0)).getDescription()).isEqualTo("A");
 
         var lastPageQuery = new CommonQuery<>(FirstInfo.class)
-                .setPageable(PageRequest.of(1, 2, Sort.by("description")));
+                .pageable(PageRequest.of(1, 2, Sort.by("description")));
         Slice<Long> lastSlice = entityFinder.findColumnSlice(lastPageQuery, "id");
         Assertions.assertThat(lastSlice.hasNext()).isFalse();
         List<Long> lastIds = lastSlice.getContent();
         Assertions.assertThat(infoById.get(lastIds.get(0)).getDescription()).isEqualTo("C");
 
         var emptyPageQuery = new CommonQuery<>(FirstInfo.class)
-                .setPageable(PageRequest.of(2, 2, Sort.by("description")));
+                .pageable(PageRequest.of(2, 2, Sort.by("description")));
         Slice<Long> emptySlice = entityFinder.findColumnSlice(emptyPageQuery, "id");
         Assertions.assertThat(emptySlice.hasNext()).isFalse();
         Assertions.assertThat(emptySlice.getContent()).isEmpty();
