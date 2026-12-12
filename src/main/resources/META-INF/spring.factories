@@ -1,1 +1,3 @@
-org.springframework.boot.autoconfigure.EnableAutoConfiguration=io.github.alekseyshibayev.StarterConfiguration
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+io.github.alekseyshibayev.infrastructure.entityfinder.EntityFinderAutoConfiguration,\
+io.github.alekseyshibayev.infrastructure.transactioncache.TransactionCacheAutoConfiguration
