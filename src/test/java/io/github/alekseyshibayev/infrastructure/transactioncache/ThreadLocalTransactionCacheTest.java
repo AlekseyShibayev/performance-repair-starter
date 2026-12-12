@@ -71,18 +71,83 @@ class ThreadLocalTransactionCacheTest extends SpringBootTest {
         AtomicInteger supplierCallCount = new AtomicInteger();
 
         transactionTemplate.executeWithoutResult(transactionStatus -> {
-            Object first = transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
+            Object first = transactionCache.get(CACHE_NAME, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            }, Objects::isNull);
-            Object second = transactionCache.get(CACHE_NAME, CacheIdentifier.SINGLE_OPERATION, () -> {
+            });
+            Object second = transactionCache.get(CACHE_NAME, () -> {
                 supplierCallCount.incrementAndGet();
                 return null;
-            }, Objects::isNull);
+            });
 
             Assertions.assertThat(first).isNull();
             Assertions.assertThat(second).isNull();
             Assertions.assertThat(supplierCallCount).hasValue(1);
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_null_value_not_cached_when_adding_condition_rejects_it() {
+        AtomicInteger supplierCallCount = new AtomicInteger();
+
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            }, Objects::nonNull);
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            }, Objects::nonNull);
+
+            Assertions.assertThat(supplierCallCount).hasValue(2);
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_evict_after_null_value_calls_supplier_again() {
+        AtomicInteger supplierCallCount = new AtomicInteger();
+
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            transactionCache.get(CACHE_NAME, () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.evict();
+            transactionCache.get(CACHE_NAME, () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+
+            Assertions.assertThat(supplierCallCount).hasValue(2);
+        });
+
+        transactionCache.evict();
+    }
+
+    @Test
+    void with_transaction_null_values_are_cached_per_identifier() {
+        AtomicInteger supplierCallCount = new AtomicInteger();
+
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.get(CACHE_NAME, "key_2", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+            transactionCache.get(CACHE_NAME, "key_1", () -> {
+                supplierCallCount.incrementAndGet();
+                return null;
+            });
+
+            Assertions.assertThat(supplierCallCount).hasValue(2);
         });
 
         transactionCache.evict();

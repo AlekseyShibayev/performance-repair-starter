@@ -89,3 +89,17 @@ private String getX(String key) {
     return transactionCache.get("UNIQUE_CACHE_NAME", key, () -> getX_(), Optional::isPresent);
 }
 ```
+
+### 4. Кеширование null.
+
+Методы без `addingCondition` (п.1 и п.2) кешируют результат supplier'а всегда, в том числе `null`.
+Поэтому повторный вызов в той же транзакции вернёт закешированный `null` и не выполнит supplier снова.
+
+Если `null` кешировать не нужно, используйте `addingCondition`, например `Objects::nonNull`:
+
+```java
+transactionCache.get("UNIQUE_CACHE_NAME", key, () -> getX_(), Objects::nonNull);
+```
+
+Условие проверяется только при записи в кеш. Если данные в рамках транзакции могли измениться
+(например, после вставки), очищайте кеш методом `evict()`.

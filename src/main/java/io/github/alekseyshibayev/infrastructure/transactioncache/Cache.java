@@ -23,7 +23,10 @@ public class Cache {
         return cache;
     }
 
-    public <K> boolean contains(String cacheName, K identifier) {
+    /**
+     * Checks whether a value for the given cache name and identifier was stored, including a stored null.
+     */
+    boolean contains(String cacheName, Object identifier) {
         if (CacheIdentifier.SINGLE_OPERATION.equals(identifier)) {
             return this.singleValues.containsKey(cacheName);
         } else {
