@@ -96,14 +96,12 @@ List<A> list = entityFinder.findAsList(query);
 
 ### 1.1 Top-N или конкретная страница для List.
 `limit` — shortcut для `PageRequest.of(0, n)`. Сортировку задаем через `ordering`.
+Псевдокод: хелпер `Ordering.desc` — планируемый статический шорткат.
 ```java
 var query = new CommonQuery<>(A.class)
         .specification(specification)
         .limit(10)
-        .ordering((root, cq, cb) -> {
-            cq.orderBy(cb.desc(root.get("createdAt")));
-            return null;
-        });
+        .ordering(Ordering.desc("createdAt"));
 List<A> list = entityFinder.findList(query);
 ```
 Для второй страницы передайте `Pageable` — `findList` учитывает и offset, и pageSize.
