@@ -21,10 +21,10 @@ import java.util.List;
 class EntityFinderFindTest extends SpringBootTest {
 
     @Test
-    void findAllAsList_test() {
+    void findList_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(new CommonQuery<>(FirstInfo.class));
+        List<FirstInfo> result = entityFinder.findList(new CommonQuery<>(FirstInfo.class));
 
         Assertions.assertThat(result)
                 .hasSize(3)
@@ -33,10 +33,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_with_specification_test() {
+    void findList_with_specification_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(
+        List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .setSpecification(descriptionIs("B")));
 
@@ -47,10 +47,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_with_pageable_test() {
+    void findList_with_pageable_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(
+        List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(PageRequest.of(0, 2, Sort.by("description"))));
 
@@ -60,17 +60,17 @@ class EntityFinderFindTest extends SpringBootTest {
                 .containsExactly("A", "B");
 
         // for list pageable works as limit only, offset is ignored
-        Assertions.assertThat(entityFinder.findAllAsList(
+        Assertions.assertThat(entityFinder.findList(
                         new CommonQuery<>(FirstInfo.class)
                                 .setPageable(PageRequest.of(1, 2))))
                 .hasSize(2);
     }
 
     @Test
-    void findAllAsList_with_unpaged_pageable_test() {
+    void findList_with_unpaged_pageable_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(
+        List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(Pageable.unpaged()));
 
@@ -81,10 +81,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_with_ordering_test() {
+    void findList_with_ordering_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(
+        List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         // must be ignored, because ordering is set
                         .setPageable(PageRequest.of(0, 10, Sort.by("description").ascending()))
@@ -99,11 +99,11 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_read_only_test() {
+    void findList_read_only_test() {
         saveThreeInfos();
 
         transactionTemplate.executeWithoutResult(transactionStatus -> {
-            List<FirstInfo> result = entityFinder.findAllAsList(
+            List<FirstInfo> result = entityFinder.findList(
                     new CommonQuery<>(FirstInfo.class).readOnly());
 
             Session session = entityManager.unwrap(Session.class);
@@ -114,10 +114,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_with_timeout_test() {
+    void findList_with_timeout_test() {
         saveThreeInfos();
 
-        List<FirstInfo> result = entityFinder.findAllAsList(
+        List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
                         .setMaximumExecutionTime(500));
 
@@ -125,7 +125,7 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsList_with_entity_graph_test() {
+    void findList_with_entity_graph_test() {
         var first = new First().setFirstInfo(new FirstInfo().setDescription("A"));
         var second = new Second()
                 .setFirst(first)
@@ -133,7 +133,7 @@ class EntityFinderFindTest extends SpringBootTest {
         first.getSeconds().add(second);
         firstRepository.saveAndFlush(first);
 
-        List<First> result = entityFinder.findAllAsList(
+        List<First> result = entityFinder.findList(
                 new CommonQuery<>(First.class)
                         .with("seconds", "secondInfo"));
 
@@ -144,10 +144,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsSlice_test() {
+    void findSlice_test() {
         saveThreeInfos();
 
-        Slice<FirstInfo> firstSlice = entityFinder.findAllAsSlice(
+        Slice<FirstInfo> firstSlice = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(PageRequest.of(0, 2, Sort.by("description"))));
 
@@ -158,7 +158,7 @@ class EntityFinderFindTest extends SpringBootTest {
                 .extracting(FirstInfo::getDescription)
                 .containsExactly("A", "B");
 
-        Slice<FirstInfo> lastSlice = entityFinder.findAllAsSlice(
+        Slice<FirstInfo> lastSlice = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(PageRequest.of(1, 2, Sort.by("description"))));
 
@@ -168,7 +168,7 @@ class EntityFinderFindTest extends SpringBootTest {
                 .extracting(FirstInfo::getDescription)
                 .containsExactly("C");
 
-        Slice<FirstInfo> emptySlice = entityFinder.findAllAsSlice(
+        Slice<FirstInfo> emptySlice = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(PageRequest.of(2, 2, Sort.by("description"))));
 
@@ -177,9 +177,9 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsSlice_with_unpaged_pageable_test() {
+    void findSlice_with_unpaged_pageable_test() {
         Assertions.assertThatThrownBy(
-                        () -> entityFinder.findAllAsSlice(
+                        () -> entityFinder.findSlice(
                                 new CommonQuery<>(FirstInfo.class)
                                         .setPageable(Pageable.unpaged())))
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
@@ -188,10 +188,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsSlice_with_specification_test() {
+    void findSlice_with_specification_test() {
         saveThreeInfos();
 
-        Slice<FirstInfo> result = entityFinder.findAllAsSlice(
+        Slice<FirstInfo> result = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
                         .setSpecification(descriptionIs("B"))
                         .setPageable(PageRequest.of(0, 2)));
@@ -203,10 +203,10 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsSlice_with_desc_sort_test() {
+    void findSlice_with_desc_sort_test() {
         saveThreeInfos();
 
-        Slice<FirstInfo> result = entityFinder.findAllAsSlice(
+        Slice<FirstInfo> result = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
                         .setPageable(PageRequest.of(0, 2, Sort.by("description").descending())));
 
@@ -217,9 +217,9 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findAllAsSlice_without_pageable_test() {
+    void findSlice_without_pageable_test() {
         Assertions.assertThatThrownBy(
-                        () -> entityFinder.findAllAsSlice(new CommonQuery<>(FirstInfo.class)))
+                        () -> entityFinder.findSlice(new CommonQuery<>(FirstInfo.class)))
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
                 .hasRootCauseMessage("pageable must be paged");

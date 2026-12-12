@@ -38,33 +38,33 @@ class LazySpecificationTest extends SpringBootTest {
     private List<FirstInfo> findWithNullSupplier() {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(new LazySpecification<>(null));
-        return entityFinder.findAllAsList(query);
+        return entityFinder.findList(query);
     }
 
     private List<FirstInfo> findWithNullSpecification() {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(new LazySpecification<>(() -> null));
-        return entityFinder.findAllAsList(query);
+        return entityFinder.findList(query);
     }
 
     private List<FirstInfo> findWithNullPredicate() {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(new LazySpecification<>(this::nullPredicate));
-        return entityFinder.findAllAsList(query);
+        return entityFinder.findList(query);
     }
 
     private List<FirstInfo> findWithDescriptionAndNullSpecification(String description) {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(descriptionIs(description)
                         .and(new LazySpecification<>(() -> null)));
-        return entityFinder.findAllAsList(query);
+        return entityFinder.findList(query);
     }
 
     private List<FirstInfo> findWithDescriptionOrNullSpecification(String description) {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(descriptionIs(description)
                         .or(new LazySpecification<>(() -> null)));
-        return entityFinder.findAllAsList(query);
+        return entityFinder.findList(query);
     }
 
     private Specification<FirstInfo> descriptionIs(String description) {

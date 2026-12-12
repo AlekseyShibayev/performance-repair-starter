@@ -40,33 +40,33 @@ public class EntityFinderImpl implements EntityFinder {
 
     private final EntityManager entityManager;
 
-    public <E> List<E> findAllAsList(CommonQuery<E> commonQuery) {
-        return findAllInner(commonQuery, LIST);
+    public <E> List<E> findList(CommonQuery<E> commonQuery) {
+        return findInner(commonQuery, LIST);
     }
 
-    public <E> Slice<E> findAllAsSlice(CommonQuery<E> commonQuery) {
-        return findAllSliceInner(commonQuery, root -> root);
+    public <E> Slice<E> findSlice(CommonQuery<E> commonQuery) {
+        return findSliceInner(commonQuery, root -> root);
     }
 
     @Override
-    public <E, C> List<C> findOneColumnAsList(CommonQuery<E> query, String columnName) {
+    public <E, C> List<C> findColumnList(CommonQuery<E> query, String columnName) {
         doColumnNameCheck(columnName);
-        var result = findAllInner(query, LIST, root -> root.get(columnName));
+        var result = findInner(query, LIST, root -> root.get(columnName));
         return (List<C>) result;
     }
 
     @Override
-    public <E, C> Slice<C> findOneColumnAsSlice(CommonQuery<E> query, String columnName) {
+    public <E, C> Slice<C> findColumnSlice(CommonQuery<E> query, String columnName) {
         doColumnNameCheck(columnName);
-        var result = findAllSliceInner(query, root -> root.get(columnName));
+        var result = findSliceInner(query, root -> root.get(columnName));
         return (Slice<C>) result;
     }
 
-    private <E> Slice<E> findAllSliceInner(CommonQuery<E> query,
-                                           Function<Root<E>, Expression<?>> selection) {
+    private <E> Slice<E> findSliceInner(CommonQuery<E> query,
+                                        Function<Root<E>, Expression<?>> selection) {
         doSliceCheck(query);
 
-        List<E> resultList = findAllInner(query, SLICE, selection);
+        List<E> resultList = findInner(query, SLICE, selection);
 
         Pageable pageable = query.getPageable();
         int pageSize = pageable.getPageSize();
@@ -149,12 +149,12 @@ public class EntityFinderImpl implements EntityFinder {
         }
     }
 
-    private <E> List<E> findAllInner(CommonQuery<E> commonQuery, ReturnType returnType) {
-        return findAllInner(commonQuery, returnType, root -> root);
+    private <E> List<E> findInner(CommonQuery<E> commonQuery, ReturnType returnType) {
+        return findInner(commonQuery, returnType, root -> root);
     }
 
-    private <E> List<E> findAllInner(CommonQuery<E> commonQuery, ReturnType returnType,
-                                     Function<Root<E>, Expression<?>> selection) {
+    private <E> List<E> findInner(CommonQuery<E> commonQuery, ReturnType returnType,
+                                  Function<Root<E>, Expression<?>> selection) {
         log.debug("try to prepare query from: [{}]", commonQuery);
 
         Class<E> entityClass = commonQuery.getClassGenericType();

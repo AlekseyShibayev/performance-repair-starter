@@ -21,7 +21,7 @@ public interface EntityFinder {
      * 4. readOnly: if readOnly true - add readOnly as hint
      * 5. timeout: if maximumExecutionTime > 0 - add timeout hint. Time in ms and must be 500 ms or more
      */
-    <E> List<E> findAllAsList(CommonQuery<E> commonQuery);
+    <E> List<E> findList(CommonQuery<E> commonQuery);
 
     /**
      * When you want pagination without int total, use Slice instead of Page, because Slice work without additional count(*) select.
@@ -32,14 +32,14 @@ public interface EntityFinder {
      * 4. readOnly: if readOnly true - add readOnly as hint
      * 5. timeout: if maximumExecutionTime > 0 - add timeout hint. Time in ms and must be 500 ms or more
      */
-    <E> Slice<E> findAllAsSlice(CommonQuery<E> commonQuery);
+    <E> Slice<E> findSlice(CommonQuery<E> commonQuery);
 
     /**
      * Use when you want to find only one column, for example id or name from root entity.
      */
-    <E, C> List<C> findOneColumnAsList(CommonQuery<E> query, String columnName);
+    <E, C> List<C> findColumnList(CommonQuery<E> query, String columnName);
 
-    <E, C> Slice<C> findOneColumnAsSlice(CommonQuery<E> query, String columnName);
+    <E, C> Slice<C> findColumnSlice(CommonQuery<E> query, String columnName);
 
     /**
      * Common method for sql count(*), with criteria API.

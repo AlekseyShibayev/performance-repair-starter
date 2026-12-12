@@ -26,14 +26,14 @@ class EntityFinderProjectionTest extends SpringBootTest {
         ));
 
         var idsQuery = new CommonQuery<>(FirstInfo.class);
-        List<Long> ids = entityFinder.findOneColumnAsList(idsQuery, "id");
+        List<Long> ids = entityFinder.findColumnList(idsQuery, "id");
 
         Assertions.assertThat(ids.get(0).getClass()).isEqualTo(Long.class);
         Assertions.assertThat(ids).containsExactlyInAnyOrderElementsOf(
                 resultList.stream().map(FirstInfo::getId).toList());
 
         var namesQuery = new CommonQuery<>(FirstInfo.class);
-        List<String> names = entityFinder.findOneColumnAsList(namesQuery, "description");
+        List<String> names = entityFinder.findColumnList(namesQuery, "description");
 
         Assertions.assertThat(names.get(0).getClass()).isEqualTo(String.class);
         Assertions.assertThat(names).containsExactlyInAnyOrderElementsOf(
@@ -41,14 +41,14 @@ class EntityFinderProjectionTest extends SpringBootTest {
 
         var filteredQuery = new CommonQuery<>(FirstInfo.class)
                 .setSpecification(descriptionIs("A"));
-        List<String> filteredNames = entityFinder.findOneColumnAsList(filteredQuery, "description");
+        List<String> filteredNames = entityFinder.findColumnList(filteredQuery, "description");
 
         Assertions.assertThat(filteredNames).hasSize(1);
         Assertions.assertThat(filteredNames).containsSequence("A");
     }
 
     @Test
-    void findOneColumnAsList_does_not_mutate_query_test() {
+    void findColumnList_does_not_mutate_query_test() {
         var resultList = firstInfoRepository.saveAll(List.of(
                 new FirstInfo().setDescription("A"),
                 new FirstInfo().setDescription("B"),
@@ -57,14 +57,14 @@ class EntityFinderProjectionTest extends SpringBootTest {
 
         var query = new CommonQuery<>(FirstInfo.class);
 
-        List<Long> ids = entityFinder.findOneColumnAsList(query, "id");
-        List<String> names = entityFinder.findOneColumnAsList(query, "description");
+        List<Long> ids = entityFinder.findColumnList(query, "id");
+        List<String> names = entityFinder.findColumnList(query, "description");
 
         Assertions.assertThat(ids).containsExactlyInAnyOrderElementsOf(
                 resultList.stream().map(FirstInfo::getId).toList());
         Assertions.assertThat(names).containsExactlyInAnyOrder("A", "B", "C");
 
-        List<FirstInfo> entities = entityFinder.findAllAsList(query);
+        List<FirstInfo> entities = entityFinder.findList(query);
 
         Assertions.assertThat(entities)
                 .hasSize(3)
@@ -73,7 +73,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
     }
 
     @Test
-    void findOneColumnAsSlice_does_not_mutate_query_test() {
+    void findColumnSlice_does_not_mutate_query_test() {
         firstInfoRepository.saveAll(List.of(
                 new FirstInfo().setDescription("A"),
                 new FirstInfo().setDescription("B"),
@@ -83,10 +83,10 @@ class EntityFinderProjectionTest extends SpringBootTest {
         var query = new CommonQuery<>(FirstInfo.class)
                 .setPageable(PageRequest.of(0, 2, Sort.by("description")));
 
-        Slice<Long> ids = entityFinder.findOneColumnAsSlice(query, "id");
+        Slice<Long> ids = entityFinder.findColumnSlice(query, "id");
         Assertions.assertThat(ids.getContent()).hasSize(2);
 
-        Slice<FirstInfo> entities = entityFinder.findAllAsSlice(query);
+        Slice<FirstInfo> entities = entityFinder.findSlice(query);
 
         Assertions.assertThat(entities.getContent())
                 .extracting(FirstInfo::getDescription)
@@ -96,13 +96,13 @@ class EntityFinderProjectionTest extends SpringBootTest {
     @Test
     void blank_column_name_test() {
         Assertions.assertThatThrownBy(
-                        () -> entityFinder.findOneColumnAsList(new CommonQuery<>(FirstInfo.class), " "))
+                        () -> entityFinder.findColumnList(new CommonQuery<>(FirstInfo.class), " "))
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
                 .hasRootCauseMessage("Column name must be not blank.");
 
         Assertions.assertThatThrownBy(
-                        () -> entityFinder.findOneColumnAsSlice(
+                        () -> entityFinder.findColumnSlice(
                                 new CommonQuery<>(FirstInfo.class), null))
                 .isInstanceOf(InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalArgumentException.class)
@@ -110,7 +110,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
     }
 
     @Test
-    void findOneColumnAsSlice_test() {
+    void findColumnSlice_test() {
         var resultList = firstInfoRepository.saveAll(List.of(
                 new FirstInfo().setDescription("A"),
                 new FirstInfo().setDescription("B"),
@@ -122,7 +122,7 @@ class EntityFinderProjectionTest extends SpringBootTest {
 
         var firstPageQuery = new CommonQuery<>(FirstInfo.class)
                 .setPageable(PageRequest.of(0, 1, Sort.by("description")));
-        Slice<Long> firstSlice = entityFinder.findOneColumnAsSlice(firstPageQuery, "id");
+        Slice<Long> firstSlice = entityFinder.findColumnSlice(firstPageQuery, "id");
         Assertions.assertThat(firstSlice.hasNext()).isTrue();
         List<Long> firstIds = firstSlice.getContent();
         Assertions.assertThat(firstIds.get(0).getClass()).isEqualTo(Long.class);
@@ -130,14 +130,14 @@ class EntityFinderProjectionTest extends SpringBootTest {
 
         var lastPageQuery = new CommonQuery<>(FirstInfo.class)
                 .setPageable(PageRequest.of(1, 2, Sort.by("description")));
-        Slice<Long> lastSlice = entityFinder.findOneColumnAsSlice(lastPageQuery, "id");
+        Slice<Long> lastSlice = entityFinder.findColumnSlice(lastPageQuery, "id");
         Assertions.assertThat(lastSlice.hasNext()).isFalse();
         List<Long> lastIds = lastSlice.getContent();
         Assertions.assertThat(infoById.get(lastIds.get(0)).getDescription()).isEqualTo("C");
 
         var emptyPageQuery = new CommonQuery<>(FirstInfo.class)
                 .setPageable(PageRequest.of(2, 2, Sort.by("description")));
-        Slice<Long> emptySlice = entityFinder.findOneColumnAsSlice(emptyPageQuery, "id");
+        Slice<Long> emptySlice = entityFinder.findColumnSlice(emptyPageQuery, "id");
         Assertions.assertThat(emptySlice.hasNext()).isFalse();
         Assertions.assertThat(emptySlice.getContent()).isEmpty();
     }

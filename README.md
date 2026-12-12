@@ -102,7 +102,7 @@ var query = new CommonQuery<>(A.class)
         .setSpecification(specification)
         .setPageable(pageable)
         .readOnly();
-Slice<A> slice = entityFinder.findAsSlice(query);
+Slice<A> slice = entityFinder.findSlice(query);
 ```
 
 ### 3. Страница для фронта, кейс Slice для infinite scroll, но для маппинга в view POJO нужны будут A и B.
@@ -114,7 +114,7 @@ var query = new CommonQuery<>(A.class)
         .setPageable(pageable)
         .with(A_.B)
         .readOnly();
-Slice<A> list = entityFinder.findAsSlice(query);
+Slice<A> list = entityFinder.findSlice(query);
 ```
 Передали в маппер list, маппим A и B на POJO view без N+1.
 
@@ -128,7 +128,7 @@ var query = new CommonQuery<>(A.class)
         .with(A_.B, B_.D)
         .with(A_.B, B_.E)
         .readOnly();
-Slice<A> list = entityFinder.findAsSlice(query);
+Slice<A> list = entityFinder.findSlice(query);
 ``` 
 
 ### 5. Кейсы с one-to-many и many-to-many.
@@ -149,7 +149,7 @@ var aQuery = new CommonQuery<>(A.class)
         .setSpecification(specification)
         .setPageable(pageable)
         .readOnly();
-Slice<A> list = entityFinder.findAsSlice(aQuery);
+Slice<A> list = entityFinder.findSlice(aQuery);
 
 var aIds = list.stream...;
 
@@ -158,7 +158,7 @@ var bQuery = new CommonQuery<>(B.class)
         .with(B_.D)
         .with(B_.E)
         .readOnly();
-List<B> list = entityFinder.findAllAsList(query);
+List<B> list = entityFinder.findList(query);
 ``` 
 Далее сложим List B в мапу A.id против List B и работаем с мапой в маппере.
 
@@ -171,7 +171,7 @@ var query = new CommonQuery<>(A.class)
     .setPageable(pageable)
     .setOrdering((root, cq, cb) -> приджойнить к руту B, сделать cb.order по нужной колонке)
     .readOnly();
-Slice<A> list = entityFinder.findAsSlice(query);
+Slice<A> list = entityFinder.findSlice(query);
 ``` 
 
 ### 7. Кейс с шедулерами.
@@ -188,7 +188,7 @@ public void run(Long id){
             .with(A_.С)
             .with(A_.B, B_.D)
             .with(A_.B, B_.E)
-        List<B> list = entityFinder.findAllAsList(query);
+        List<B> list = entityFinder.findList(query);
         
         ... 
 }
