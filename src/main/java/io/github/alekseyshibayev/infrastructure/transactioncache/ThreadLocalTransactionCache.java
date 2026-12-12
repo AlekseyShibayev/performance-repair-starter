@@ -12,6 +12,11 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 
+/**
+ * Thread-local transaction cache. The cache is shared by all transactions of the same thread,
+ * including nested {@code REQUIRES_NEW}/{@code NESTED} ones, and is cleared in
+ * {@code afterCompletion} of the transaction that created it. See README.md for details.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
