@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -25,7 +26,7 @@ public class ThreadLocalTransactionCache implements TransactionCache {
 
     @Override
     public <K, V> V get(String cacheName, K identifier, Supplier<V> supplier) {
-        return get(cacheName, identifier, supplier, t -> true);
+        return get(cacheName, identifier, supplier, Objects::nonNull);
     }
 
     @Override
@@ -55,10 +56,8 @@ public class ThreadLocalTransactionCache implements TransactionCache {
 
             return value;
         } else {
-            V cachedValue = cache.get(cacheName, identifier);
-
-            if (cachedValue != null) {
-                return cachedValue;
+            if (cache.contains(cacheName, identifier)) {
+                return cache.get(cacheName, identifier);
             } else {
                 V value = supplier.get();
                 if (addingCondition.test(value)) {

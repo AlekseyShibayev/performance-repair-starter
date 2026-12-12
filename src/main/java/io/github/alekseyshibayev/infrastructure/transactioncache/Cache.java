@@ -23,6 +23,18 @@ public class Cache {
         return cache;
     }
 
+    /**
+     * Checks whether a value for the given cache name and identifier was stored, including a stored null.
+     */
+    boolean contains(String cacheName, Object identifier) {
+        if (CacheIdentifier.SINGLE_OPERATION.equals(identifier)) {
+            return this.singleValues.containsKey(cacheName);
+        } else {
+            Map<?, ?> map = this.multiValues.get(cacheName);
+            return map != null && map.containsKey(identifier);
+        }
+    }
+
     @Nullable
     public <K, V> V get(String cacheName, K identifier) {
         if (CacheIdentifier.SINGLE_OPERATION.equals(identifier)) {
