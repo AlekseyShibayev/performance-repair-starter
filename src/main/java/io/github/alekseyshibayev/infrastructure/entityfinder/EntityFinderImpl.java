@@ -190,9 +190,10 @@ public class EntityFinderImpl implements EntityFinder {
         }
 
         if (pageable != null && pageable.isPaged()) {
+            int offset = (int) pageable.getOffset();
             switch (returnType) {
-                case SLICE -> setOffsetAndLimit(pageable, typedQuery, pageable.getPageSize() + 1);
-                case LIST -> setOffsetAndLimit(pageable, typedQuery, pageable.getPageSize());
+                case SLICE -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize() + 1);
+                case LIST -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize());
                 default -> throw new UnsupportedOperationException("[%s] not supported yet".formatted(returnType));
             }
         }
@@ -214,8 +215,8 @@ public class EntityFinderImpl implements EntityFinder {
         return (Expression<E>) expression;
     }
 
-    private <E> void setOffsetAndLimit(Pageable pageable, TypedQuery<E> typedQuery, int maxResults) {
-        typedQuery.setFirstResult((int) pageable.getOffset());
+    private <E> void setOffsetAndLimit(TypedQuery<E> typedQuery, int offset, int maxResults) {
+        typedQuery.setFirstResult(offset);
         typedQuery.setMaxResults(maxResults);
     }
 
