@@ -190,7 +190,9 @@ public class EntityFinderImpl implements EntityFinder {
         }
 
         if (pageable != null && pageable.isPaged()) {
-            int offset = (int) pageable.getOffset();
+            int offset = pageable.getPageNumber() > 0
+                    ? Math.multiplyExact(pageable.getPageNumber(), pageable.getPageSize())
+                    : 0;
             switch (returnType) {
                 case SLICE -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize() + 1);
                 case LIST -> setOffsetAndLimit(typedQuery, offset, pageable.getPageSize());
