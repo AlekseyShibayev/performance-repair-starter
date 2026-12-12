@@ -3,6 +3,7 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
 import javax.persistence.EntityGraph;
@@ -36,8 +37,13 @@ public class DynamicEntityGraph {
      * private methods
      */
     private EntityGraphNode createNode(String... path) {
-        if (path.length < 1) {
+        if (path == null || path.length < 1) {
             throw new IllegalArgumentException("for entity graph need minimum one parameter");
+        }
+        for (String name : path) {
+            if (StringUtils.isBlank(name)) {
+                throw new IllegalArgumentException("entity graph path must not contain blank values");
+            }
         }
         List<EntityGraphNode> tempNodeList = mapToTempNodeList(path);
         bindNodes(tempNodeList);
@@ -74,30 +80,23 @@ public class DynamicEntityGraph {
     }
 
     private void recursionCreate(EntityGraphNode parent, EntityGraphNode child) {
-        List<EntityGraphNode> parentNodeList = parent.getNodeList();
-        if (isNotContains(parentNodeList, child)) {
-            parentNodeList.add(child);
-        } else {
-
-            for (EntityGraphNode node : parentNodeList) {
-                if (node.getName().equals(child.getName())) {
-                    child.setNodeList(node.getNodeList());
-                }
-            }
-
+        EntityGraphNode treeNode = findChild(parent.getNodeList(), child.getName());
+        if (treeNode == null) {
+            treeNode = new EntityGraphNode().setName(child.getName());
+            parent.getNodeList().add(treeNode);
         }
         if (child.getChild() != null) {
-            recursionCreate(child, child.getChild());
+            recursionCreate(treeNode, child.getChild());
         }
     }
 
-    private boolean isNotContains(List<EntityGraphNode> parentNodeList, EntityGraphNode child) {
+    private EntityGraphNode findChild(List<EntityGraphNode> parentNodeList, String name) {
         for (EntityGraphNode node : parentNodeList) {
-            if (node.getName().equals(child.getName())) {
-                return false;
+            if (node.getName().equals(name)) {
+                return node;
             }
         }
-        return true;
+        return null;
     }
 
     private <E> void fillEntityGraph(EntityGraph<E> entityGraph, EntityGraphNode root) {
