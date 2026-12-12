@@ -72,12 +72,16 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findList_with_limit_and_sort_test() {
+    void findList_with_limit_and_ordering_test() {
         saveThreeInfos();
 
         List<FirstInfo> result = entityFinder.findList(
                 new CommonQuery<>(FirstInfo.class)
-                        .limit(2, Sort.by("description").descending()));
+                        .limit(2)
+                        .ordering((root, cq, cb) -> {
+                            cq.orderBy(cb.desc(root.get("description")));
+                            return null;
+                        }));
 
         Assertions.assertThat(result)
                 .hasSize(2)

@@ -48,24 +48,17 @@ public class CommonQuery<E> {
     }
 
     /**
-     * Shortcut for {@code pageable(PageRequest.of(0, limit, pageable.sort))}.
+     * Shortcut for {@code pageable(PageRequest.of(0, limit, currentSort))}.
      * Sort of the already set pageable is preserved.
      * A later {@link #pageable(Pageable)} call replaces the limit (and vice versa).
+     * Use {@link #ordering(Ordering)} when sort column is not in the root entity.
      */
     public CommonQuery<E> limit(int limit) {
-        Sort currentSort = pageable != null ? pageable.getSort() : Sort.unsorted();
-        return limit(limit, currentSort);
-    }
-
-    /**
-     * Shortcut for {@code pageable(PageRequest.of(0, limit, sort))}.
-     * Use {@link #ordering(Ordering)} instead when sort column is not in the root entity.
-     */
-    public CommonQuery<E> limit(int limit, Sort sort) {
         if (limit <= 0) {
             throw new IllegalArgumentException("Limit must be greater than zero.");
         }
-        this.pageable = PageRequest.of(0, limit, sort != null ? sort : Sort.unsorted());
+        Sort currentSort = pageable != null ? pageable.getSort() : Sort.unsorted();
+        this.pageable = PageRequest.of(0, limit, currentSort);
         return this;
     }
 
