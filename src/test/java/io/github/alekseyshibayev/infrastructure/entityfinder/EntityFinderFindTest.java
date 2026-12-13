@@ -267,15 +267,13 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findList_with_too_large_offset_fails_with_clear_message() {
+    void findList_with_offset_beyond_int_fails() {
         saveThreeInfos();
 
         Assertions.assertThatThrownBy(() -> entityFinder.findList(
                         new CommonQuery<>(FirstInfo.class)
                                 .pageable(PageRequest.of(2, Integer.MAX_VALUE))))
-                .hasRootCauseInstanceOf(IllegalArgumentException.class)
-                .hasRootCauseMessage("Page offset [4294967294] is too large, maximum supported is [2147483647]."
-                        + " Use keyset pagination for deep pages.");
+                .isInstanceOf(ArithmeticException.class);
     }
 
     @Test
@@ -290,24 +288,12 @@ class EntityFinderFindTest extends SpringBootTest {
     }
 
     @Test
-    void findSlice_with_too_large_page_size_fails_with_clear_message() {
-        saveThreeInfos();
-
-        Assertions.assertThatThrownBy(() -> entityFinder.findSlice(
-                        new CommonQuery<>(FirstInfo.class)
-                                .pageable(PageRequest.of(0, Integer.MAX_VALUE))))
-                .hasRootCauseInstanceOf(IllegalArgumentException.class)
-                .hasRootCauseMessage("Page size [2147483647] is too large for slice, maximum supported is [2147483646]."
-                        + " Use keyset pagination for deep pages.");
-    }
-
-    @Test
-    void findSlice_accepts_max_supported_page_size() {
+    void findSlice_accepts_max_page_size() {
         saveThreeInfos();
 
         Slice<FirstInfo> result = entityFinder.findSlice(
                 new CommonQuery<>(FirstInfo.class)
-                        .pageable(PageRequest.of(0, Integer.MAX_VALUE - 1)));
+                        .pageable(PageRequest.of(0, Integer.MAX_VALUE)));
 
         Assertions.assertThat(result.hasNext()).isFalse();
         Assertions.assertThat(result.getContent()).hasSize(3);

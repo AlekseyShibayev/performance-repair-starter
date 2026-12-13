@@ -215,23 +215,13 @@ public class EntityFinderImpl implements EntityFinder {
     }
 
     private int resolveOffset(Pageable pageable) {
-        long offset = pageable.getOffset();
-        if (offset > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(
-                    "Page offset [%d] is too large, maximum supported is [%d]. Use keyset pagination for deep pages."
-                            .formatted(offset, Integer.MAX_VALUE));
-        }
-        return (int) offset;
+        return Math.toIntExact(pageable.getOffset());
     }
 
     private <E> void setSlicePagination(TypedQuery<E> typedQuery, Pageable pageable) {
         int pageSize = pageable.getPageSize();
-        if (pageSize == Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(
-                    "Page size [%d] is too large for slice, maximum supported is [%d]. Use keyset pagination for deep pages."
-                            .formatted(pageSize, Integer.MAX_VALUE - 1));
-        }
-        setOffsetAndLimit(typedQuery, resolveOffset(pageable), pageSize + 1);
+        int fetchSize = pageSize == Integer.MAX_VALUE ? Integer.MAX_VALUE : pageSize + 1;
+        setOffsetAndLimit(typedQuery, resolveOffset(pageable), fetchSize);
     }
 
     private <E> void setListPagination(TypedQuery<E> typedQuery, Pageable pageable) {
