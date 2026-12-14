@@ -33,6 +33,22 @@ public class DynamicEntityGraph {
         fillEntityGraph(entityGraph, root);
     }
 
+    @Override
+    public String toString() {
+        List<String> paths = new ArrayList<>();
+        for (EntityGraphNode node : entityGraphNodes) {
+            StringBuilder path = new StringBuilder();
+            for (EntityGraphNode current = node; current != null; current = current.getChild()) {
+                if (!path.isEmpty()) {
+                    path.append('.');
+                }
+                path.append(current.getName());
+            }
+            paths.add(path.toString());
+        }
+        return paths.toString();
+    }
+
     /**
      * private methods
      */

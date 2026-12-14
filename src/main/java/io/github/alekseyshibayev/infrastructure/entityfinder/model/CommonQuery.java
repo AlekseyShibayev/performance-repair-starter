@@ -7,8 +7,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 @Getter
@@ -122,26 +120,8 @@ public class CommonQuery<E> {
                 + ", pageable=" + pageable
                 + ", readOnly=" + readOnly
                 + ", timeout=" + timeout
-                + ", entityGraph=" + entityGraphPaths()
+                + ", entityGraph=" + (dynamicEntityGraph == null ? "[]" : dynamicEntityGraph)
                 + ")";
-    }
-
-    private List<String> entityGraphPaths() {
-        List<String> paths = new ArrayList<>();
-        if (dynamicEntityGraph == null) {
-            return paths;
-        }
-        for (EntityGraphNode node : dynamicEntityGraph.getEntityGraphNodes()) {
-            StringBuilder path = new StringBuilder();
-            for (EntityGraphNode current = node; current != null; current = current.getChild()) {
-                if (!path.isEmpty()) {
-                    path.append('.');
-                }
-                path.append(current.getName());
-            }
-            paths.add(path.toString());
-        }
-        return paths;
     }
 
 }

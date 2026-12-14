@@ -17,6 +17,16 @@ class DynamicEntityGraphTest {
     }
 
     @Test
+    void to_string_lists_entity_graph_paths() {
+        DynamicEntityGraph dynamicEntityGraph = new DynamicEntityGraph()
+                .with("type")
+                .with("children", "type")
+                .with("children", "info");
+
+        Assertions.assertEquals("[type, children.type, children.info]", dynamicEntityGraph.toString());
+    }
+
+    @Test
     void test_negative_create() {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new DynamicEntityGraph().with());
