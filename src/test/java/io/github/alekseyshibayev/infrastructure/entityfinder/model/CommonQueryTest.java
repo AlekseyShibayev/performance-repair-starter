@@ -133,6 +133,40 @@ class CommonQueryTest {
     }
 
     @Test
+    void sub_second_timeout_is_allowed() {
+        Duration timeout = Duration.ofMillis(100);
+
+        Assertions.assertSame(timeout, new CommonQuery<>(String.class).timeout(timeout).getTimeout());
+    }
+
+    @Test
+    void non_positive_timeout_is_rejected() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).timeout(Duration.ZERO));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).timeout(Duration.ofMillis(-1)));
+    }
+
+    @Test
+    void sub_millisecond_positive_timeout_is_rejected() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).timeout(Duration.ofNanos(999_999)));
+    }
+
+    @Test
+    void max_timeout_is_allowed() {
+        Duration timeout = Duration.ofMillis(Integer.MAX_VALUE);
+
+        Assertions.assertSame(timeout, new CommonQuery<>(String.class).timeout(timeout).getTimeout());
+    }
+
+    @Test
+    void too_large_timeout_is_rejected() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new CommonQuery<>(String.class).timeout(Duration.ofMillis(Integer.MAX_VALUE + 1L)));
+    }
+
+    @Test
     void to_string_shows_query_shape_without_lambda_references() {
         CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
                 .where((root, cq, cb) -> cb.conjunction())

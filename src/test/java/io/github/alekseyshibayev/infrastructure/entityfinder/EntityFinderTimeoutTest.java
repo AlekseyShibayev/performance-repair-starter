@@ -47,6 +47,17 @@ class EntityFinderTimeoutTest extends SpringBootTest {
     }
 
     @Test
+    void findList_with_sub_second_timeout_is_allowed() {
+        saveThreeInfos();
+
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .timeout(Duration.ofMillis(100)));
+
+        Assertions.assertThat(result).hasSize(3);
+    }
+
+    @Test
     void findSlice_with_timeout_test() {
         saveThreeInfos();
 

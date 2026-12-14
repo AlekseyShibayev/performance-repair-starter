@@ -24,7 +24,8 @@ public class CommonQuery<E> {
 
     private boolean readOnly;
     /**
-     * Query execution timeout. Minimum is 500 ms, {@code null} means no timeout.
+     * Query execution timeout: a positive duration of 1 ms to {@code Integer.MAX_VALUE} ms,
+     * or {@code null} for no timeout. Actual precision and rounding are provider-specific.
      */
     private Duration timeout;
     /**
@@ -75,8 +76,12 @@ public class CommonQuery<E> {
         return this;
     }
 
+    /**
+     * @param timeout positive duration of 1 ms to {@code Integer.MAX_VALUE} ms, or {@code null} for no timeout
+     * @throws IllegalArgumentException for non-positive values, values shorter than 1 ms or too large values
+     */
     public CommonQuery<E> timeout(Duration timeout) {
-        this.timeout = timeout;
+        this.timeout = Timeouts.validate(timeout);
         return this;
     }
 
