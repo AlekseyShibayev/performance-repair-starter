@@ -91,7 +91,7 @@ class CommonQuery<E> {
 ### 1. Аналог findAll.
 ```java
 var query = new CommonQuery<>(A.class);
-List<A> list = entityFinder.findAsList(query);
+List<A> list = entityFinder.findList(query);
 ```
 
 ### 1.1 Top-N или конкретная страница для List.
