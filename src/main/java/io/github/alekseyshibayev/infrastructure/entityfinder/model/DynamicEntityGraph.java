@@ -29,12 +29,11 @@ public class DynamicEntityGraph {
     }
 
     public <E> void prepareGraph(EntityGraph<E> entityGraph) {
-        for (Map.Entry<String, List<List<String>>> entry : groupPaths(paths).entrySet()) {
-            List<List<String>> tails = nonEmptyTails(entry.getValue());
-            if (tails.isEmpty()) {
+        for (Map.Entry<String, List<List<String>>> entry : groupByFirstSegment(paths).entrySet()) {
+            if (entry.getValue().isEmpty()) {
                 entityGraph.addAttributeNodes(entry.getKey());
             } else {
-                fillSubgraph(entityGraph.addSubgraph(entry.getKey()), tails);
+                fillSubgraph(entityGraph.addSubgraph(entry.getKey()), entry.getValue());
             }
         }
     }
@@ -47,38 +46,25 @@ public class DynamicEntityGraph {
                 .toString();
     }
 
-    private <E> void fillSubgraph(Subgraph<E> subgraph, List<List<String>> pathTails) {
-        for (Map.Entry<String, List<List<String>>> entry : groupPaths(pathTails).entrySet()) {
-            List<List<String>> tails = nonEmptyTails(entry.getValue());
-            if (tails.isEmpty()) {
+    private <E> void fillSubgraph(Subgraph<E> subgraph, List<List<String>> childPaths) {
+        for (Map.Entry<String, List<List<String>>> entry : groupByFirstSegment(childPaths).entrySet()) {
+            if (entry.getValue().isEmpty()) {
                 subgraph.addAttributeNodes(entry.getKey());
             } else {
-                fillSubgraph(subgraph.addSubgraph(entry.getKey()), tails);
+                fillSubgraph(subgraph.addSubgraph(entry.getKey()), entry.getValue());
             }
         }
     }
 
-    private static Map<String, List<List<String>>> groupPaths(List<List<String>> paths) {
+    private static Map<String, List<List<String>>> groupByFirstSegment(List<List<String>> paths) {
         Map<String, List<List<String>>> grouped = new LinkedHashMap<>();
         for (List<String> path : paths) {
-            if (path.isEmpty()) {
-                continue;
+            List<List<String>> children = grouped.computeIfAbsent(path.get(0), key -> new ArrayList<>());
+            if (path.size() > 1) {
+                children.add(path.subList(1, path.size()));
             }
-            String name = path.get(0);
-            List<String> tail = path.size() == 1 ? List.of() : path.subList(1, path.size());
-            grouped.computeIfAbsent(name, key -> new ArrayList<>()).add(tail);
         }
         return grouped;
-    }
-
-    private static List<List<String>> nonEmptyTails(List<List<String>> tails) {
-        List<List<String>> result = new ArrayList<>();
-        for (List<String> tail : tails) {
-            if (!tail.isEmpty()) {
-                result.add(tail);
-            }
-        }
-        return result;
     }
 
 }
