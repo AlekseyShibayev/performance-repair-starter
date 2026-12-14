@@ -180,7 +180,7 @@ public class EntityFinderImpl implements EntityFinder {
 
         TypedQuery<E> typedQuery = entityManager.createQuery(criteriaQuery);
 
-        if (dynamicEntityGraph != null && dynamicEntityGraph.exist()) {
+        if (dynamicEntityGraph != null) {
             EntityGraph<E> entityGraph = entityManager.createEntityGraph(entityClass);
             dynamicEntityGraph.prepareGraph(entityGraph);
             typedQuery.setHint(QueryHints.HINT_LOADGRAPH, entityGraph);

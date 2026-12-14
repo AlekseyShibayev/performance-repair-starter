@@ -38,7 +38,6 @@ class CommonQueryTest {
         CommonQuery<String> commonQuery = new CommonQuery<>(String.class).with("type");
 
         Assertions.assertNotNull(commonQuery.getDynamicEntityGraph());
-        Assertions.assertTrue(commonQuery.getDynamicEntityGraph().exist());
         Assertions.assertEquals(1, commonQuery.getDynamicEntityGraph().getPaths().size());
     }
 

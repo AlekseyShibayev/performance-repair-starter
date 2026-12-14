@@ -28,10 +28,6 @@ public class DynamicEntityGraph {
         return this;
     }
 
-    public boolean exist() {
-        return !paths.isEmpty();
-    }
-
     public <E> void prepareGraph(EntityGraph<E> entityGraph) {
         for (Map.Entry<String, List<List<String>>> entry : groupPaths(paths).entrySet()) {
             List<List<String>> tails = nonEmptyTails(entry.getValue());
