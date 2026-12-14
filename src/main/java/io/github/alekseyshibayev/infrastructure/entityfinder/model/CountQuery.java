@@ -16,7 +16,7 @@ public class CountQuery<E> {
     private Specification<E> specification;
 
     /**
-     * Time in ms and must be 500 ms or more.
+     * Query execution timeout. Minimum is 500 ms, {@code null} means no timeout.
      */
     private Duration timeout;
 

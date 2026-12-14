@@ -25,6 +25,9 @@ public class CommonQuery<E> {
     private Pageable pageable;
 
     private boolean readOnly;
+    /**
+     * Query execution timeout. Minimum is 500 ms, {@code null} means no timeout.
+     */
     private Duration timeout;
     /**
      * Created lazily on first {@link #with(String...)} call, null when no entity graph is requested.

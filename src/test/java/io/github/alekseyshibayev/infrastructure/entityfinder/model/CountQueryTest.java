@@ -35,5 +35,4 @@ class CountQueryTest {
         Assertions.assertEquals(timeout, countQuery.getTimeout());
         Assertions.assertEquals(5, countQuery.getLimit());
     }
-
 }

@@ -6,6 +6,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Duration;
+
 class CommonQueryTest {
 
     @Test
@@ -115,5 +117,19 @@ class CommonQueryTest {
                 });
 
         Assertions.assertNotNull(commonQuery.getOrdering());
+    }
+
+    @Test
+    void null_timeout_means_no_timeout() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).timeout(null);
+
+        Assertions.assertNull(commonQuery.getTimeout());
+    }
+
+    @Test
+    void positive_timeout_is_kept() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class).timeout(Duration.ofMillis(500));
+
+        Assertions.assertEquals(Duration.ofMillis(500), commonQuery.getTimeout());
     }
 }

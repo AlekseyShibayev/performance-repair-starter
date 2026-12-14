@@ -118,10 +118,7 @@ public class EntityFinderImpl implements EntityFinder {
         TypedQuery<Long> typedQuery = entityManager.createQuery(criteriaQuery);
 
         /** Execution time */
-        Duration timeout = countQuery.getTimeout();
-        if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
-            typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, (int) timeout.toMillis());
-        }
+        applyTimeout(typedQuery, countQuery.getTimeout());
 
         /** Limit optimization part 2 */
         if (successCaseForLimitOptimization(limit, distinct)) {
@@ -201,12 +198,15 @@ public class EntityFinderImpl implements EntityFinder {
             typedQuery.setHint(QueryHints.HINT_READONLY, true);
         }
 
-        Duration timeout = commonQuery.getTimeout();
+        applyTimeout(typedQuery, commonQuery.getTimeout());
+
+        return typedQuery.getResultList();
+    }
+
+    private <E> void applyTimeout(TypedQuery<E> typedQuery, Duration timeout) {
         if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
             typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, (int) timeout.toMillis());
         }
-
-        return typedQuery.getResultList();
     }
 
     @SuppressWarnings("unchecked")
