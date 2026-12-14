@@ -39,7 +39,7 @@ class CommonQueryTest {
 
         Assertions.assertNotNull(commonQuery.getDynamicEntityGraph());
         Assertions.assertTrue(commonQuery.getDynamicEntityGraph().exist());
-        Assertions.assertEquals(1, commonQuery.getDynamicEntityGraph().getRoot().getChildren().size());
+        Assertions.assertEquals(1, commonQuery.getDynamicEntityGraph().getPaths().size());
     }
 
     @Test

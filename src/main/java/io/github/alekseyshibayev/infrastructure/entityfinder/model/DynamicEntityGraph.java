@@ -8,14 +8,16 @@ import org.apache.commons.lang3.StringUtils;
 import javax.persistence.EntityGraph;
 import javax.persistence.Subgraph;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
 @Accessors(chain = true)
 public class DynamicEntityGraph {
 
-    private EntityGraphNode root = new EntityGraphNode().setName("root");
+    private List<List<String>> paths = new ArrayList<>();
 
     public DynamicEntityGraph with(String... path) {
         if (path == null || path.length < 1) {
@@ -26,65 +28,65 @@ public class DynamicEntityGraph {
                 throw new IllegalArgumentException("entity graph path must not contain blank values");
             }
         }
-        EntityGraphNode node = root;
-        for (String name : path) {
-            node = node.getChildren()
-                    .computeIfAbsent(name, key -> new EntityGraphNode().setName(key));
-        }
+        paths.add(List.of(path));
         return this;
     }
 
     public boolean exist() {
-        return !root.getChildren().isEmpty();
+        return !paths.isEmpty();
     }
 
     public <E> void prepareGraph(EntityGraph<E> entityGraph) {
-        for (EntityGraphNode node : root.getChildren().values()) {
-            if (node.getChildren().isEmpty()) {
-                entityGraph.addAttributeNodes(node.getName());
+        for (Map.Entry<String, List<List<String>>> entry : groupPaths(paths).entrySet()) {
+            List<List<String>> tails = nonEmptyTails(entry.getValue());
+            if (tails.isEmpty()) {
+                entityGraph.addAttributeNodes(entry.getKey());
             } else {
-                fillSubgraph(entityGraph, node);
+                fillSubgraph(entityGraph.addSubgraph(entry.getKey()), tails);
             }
         }
     }
 
     @Override
     public String toString() {
-        List<String> paths = new ArrayList<>();
-        collectPaths(root, "", paths);
-        return paths.toString();
+        return paths.stream()
+                .map(path -> String.join(".", path))
+                .toList()
+                .toString();
     }
 
-    private void collectPaths(EntityGraphNode node, String prefix, List<String> paths) {
-        for (EntityGraphNode child : node.getChildren().values()) {
-            String path = prefix.isEmpty() ? child.getName() : prefix + "." + child.getName();
-            if (child.getChildren().isEmpty()) {
-                paths.add(path);
+    private <E> void fillSubgraph(Subgraph<E> subgraph, List<List<String>> pathTails) {
+        for (Map.Entry<String, List<List<String>>> entry : groupPaths(pathTails).entrySet()) {
+            List<List<String>> tails = nonEmptyTails(entry.getValue());
+            if (tails.isEmpty()) {
+                subgraph.addAttributeNodes(entry.getKey());
             } else {
-                collectPaths(child, path, paths);
+                fillSubgraph(subgraph.addSubgraph(entry.getKey()), tails);
             }
         }
     }
 
-    private <E> void fillSubgraph(EntityGraph<E> entityGraph, EntityGraphNode node) {
-        Subgraph<E> subgraph = entityGraph.addSubgraph(node.getName());
-        for (EntityGraphNode child : node.getChildren().values()) {
-            if (child.getChildren().isEmpty()) {
-                subgraph.addAttributeNodes(child.getName());
-            } else {
-                recursionFill(subgraph, child);
+    private static Map<String, List<List<String>>> groupPaths(List<List<String>> paths) {
+        Map<String, List<List<String>>> grouped = new LinkedHashMap<>();
+        for (List<String> path : paths) {
+            if (path.isEmpty()) {
+                continue;
             }
+            String name = path.get(0);
+            List<String> tail = path.size() == 1 ? List.of() : path.subList(1, path.size());
+            grouped.computeIfAbsent(name, key -> new ArrayList<>()).add(tail);
         }
+        return grouped;
     }
 
-    private <E> void recursionFill(Subgraph<E> subgraph, EntityGraphNode node) {
-        if (node.getChildren().isEmpty()) {
-            subgraph.addAttributeNodes(node.getName());
-        } else {
-            for (EntityGraphNode child : node.getChildren().values()) {
-                recursionFill(subgraph.addSubgraph(node.getName()), child);
+    private static List<List<String>> nonEmptyTails(List<List<String>> tails) {
+        List<List<String>> result = new ArrayList<>();
+        for (List<String> tail : tails) {
+            if (!tail.isEmpty()) {
+                result.add(tail);
             }
         }
+        return result;
     }
 
 }
