@@ -1,8 +1,6 @@
 package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import lombok.Getter;
-import lombok.Setter;
-import lombok.experimental.Accessors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.EntityGraph;
@@ -13,8 +11,6 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-@Setter
-@Accessors(chain = true)
 public class DynamicEntityGraph {
 
     private List<List<String>> paths = new ArrayList<>();
