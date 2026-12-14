@@ -205,7 +205,6 @@ public class EntityFinderImpl implements EntityFinder {
 
     private <E> void applyTimeout(TypedQuery<E> typedQuery, Duration timeout) {
         if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
-            // 500 ms is the minimum
             typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, (int) timeout.toMillis());
         }
     }
