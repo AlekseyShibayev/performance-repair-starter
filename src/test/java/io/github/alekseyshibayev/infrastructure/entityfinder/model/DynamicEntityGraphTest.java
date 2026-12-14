@@ -3,8 +3,6 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 class DynamicEntityGraphTest {
 
     @Test
@@ -15,7 +13,8 @@ class DynamicEntityGraphTest {
                 .with("children", "type")
                 .with("children", "status");
 
-        Assertions.assertEquals(4, dynamicEntityGraph.getPaths().size());
+        Assertions.assertEquals("[type, status, children.type, children.status]",
+                dynamicEntityGraph.toString());
     }
 
     @Test
@@ -55,29 +54,18 @@ class DynamicEntityGraphTest {
     }
 
     @Test
-    void test_create_root_twice_does_not_mutate_nodes() {
+    void with_same_path_twice_does_not_duplicate_nodes() {
         DynamicEntityGraph dynamicEntityGraph = new DynamicEntityGraph()
-                .with("1", "1.1")
-                .with("1", "1.2")
-                .with("2");
+                .with("a", "b")
+                .with("a", "c")
+                .with("a", "b")
+                .with("d");
 
-        EntityGraphNode firstRoot = dynamicEntityGraph.createTreeAndGetRoot();
-        EntityGraphNode secondRoot = dynamicEntityGraph.createTreeAndGetRoot();
+        Assertions.assertEquals(2, dynamicEntityGraph.getRoot().getChildren().size());
 
-        Assertions.assertEquals(2, firstRoot.getNodeList().size());
-        Assertions.assertEquals(2, secondRoot.getNodeList().size());
-
-        EntityGraphNode firstOne = firstRoot.getNodeList().get(0);
-        EntityGraphNode secondOne = secondRoot.getNodeList().get(0);
-        Assertions.assertEquals("1", firstOne.getName());
-        Assertions.assertEquals("1", secondOne.getName());
-        Assertions.assertEquals(2, firstOne.getNodeList().size());
-        Assertions.assertEquals(2, secondOne.getNodeList().size());
-
-        Assertions.assertEquals(List.of(
-                List.of("1", "1.1"),
-                List.of("1", "1.2"),
-                List.of("2")), dynamicEntityGraph.getPaths());
+        EntityGraphNode a = dynamicEntityGraph.getRoot().getChildren().get("a");
+        Assertions.assertEquals(2, a.getChildren().size());
+        Assertions.assertEquals("[a.b, a.c, d]", dynamicEntityGraph.toString());
     }
 
     @Test
@@ -94,22 +82,22 @@ class DynamicEntityGraphTest {
                 .with("2", "2.2", "2.2.1")
                 .with("2", "2.2", "2.2.2");
 
-        EntityGraphNode root = dynamicEntityGraph.createTreeAndGetRoot();
+        EntityGraphNode root = dynamicEntityGraph.getRoot();
 
         Assertions.assertEquals("root", root.getName());
-        Assertions.assertEquals(2, root.getNodeList().size());
+        Assertions.assertEquals(2, root.getChildren().size());
 
-        EntityGraphNode one = root.getNodeList().get(0);
+        EntityGraphNode one = root.getChildren().get("1");
         Assertions.assertEquals("1", one.getName());
-        Assertions.assertEquals(2, one.getNodeList().size());
+        Assertions.assertEquals(2, one.getChildren().size());
 
-        EntityGraphNode oneOne = one.getNodeList().get(0);
+        EntityGraphNode oneOne = one.getChildren().get("1.1");
         Assertions.assertEquals("1.1", oneOne.getName());
-        Assertions.assertEquals(2, oneOne.getNodeList().size());
+        Assertions.assertEquals(2, oneOne.getChildren().size());
 
-        EntityGraphNode oneOneOne = oneOne.getNodeList().get(0);
+        EntityGraphNode oneOneOne = oneOne.getChildren().get("1.1.1");
         Assertions.assertEquals("1.1.1", oneOneOne.getName());
-        Assertions.assertEquals(2, oneOneOne.getNodeList().size());
+        Assertions.assertEquals(2, oneOneOne.getChildren().size());
     }
 
     @Test
@@ -130,13 +118,13 @@ class DynamicEntityGraphTest {
                 .with("2", "2.1", "2.1.3")
                 .with("3", "3.1", "3.1.1");
 
-        EntityGraphNode root = dynamicEntityGraph.createTreeAndGetRoot();
+        EntityGraphNode root = dynamicEntityGraph.getRoot();
         Assertions.assertEquals("root", root.getName());
-        Assertions.assertEquals(3, root.getNodeList().size());
+        Assertions.assertEquals(3, root.getChildren().size());
 
-        EntityGraphNode one = root.getNodeList().get(0);
+        EntityGraphNode one = root.getChildren().get("1");
         Assertions.assertEquals("1", one.getName());
-        Assertions.assertEquals(2, one.getNodeList().size());
+        Assertions.assertEquals(2, one.getChildren().size());
     }
 
 }

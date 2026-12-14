@@ -4,8 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -13,6 +13,6 @@ import java.util.List;
 public class EntityGraphNode {
 
     private String name;
-    private List<EntityGraphNode> nodeList = new ArrayList<>();
+    private Map<String, EntityGraphNode> children = new LinkedHashMap<>();
 
 }
