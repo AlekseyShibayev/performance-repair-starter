@@ -1,16 +1,18 @@
 package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
-import org.junit.jupiter.api.Assertions;
+import io.github.alekseyshibayev.configuration.SpringBootTest;
+import io.github.alekseyshibayev.test_domain.entity.First;
+import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
+import io.github.alekseyshibayev.test_domain.entity.Second;
+import io.github.alekseyshibayev.test_domain.entity.SecondInfo;
+import io.github.alekseyshibayev.test_domain.entity.Third;
+import io.github.alekseyshibayev.test_domain.entity.ThirdInfo;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import javax.persistence.EntityGraph;
-import javax.persistence.Subgraph;
+import java.util.List;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-class DynamicEntityGraphTest {
+class DynamicEntityGraphTest extends SpringBootTest {
 
     @Test
     void test_success_create() {
@@ -20,8 +22,8 @@ class DynamicEntityGraphTest {
                 .with("children", "type")
                 .with("children", "status");
 
-        Assertions.assertEquals("[type, status, children.type, children.status]",
-                dynamicEntityGraph.toString());
+        Assertions.assertThat(dynamicEntityGraph.toString())
+                .isEqualTo("[type, status, children.type, children.status]");
     }
 
     @Test
@@ -31,80 +33,78 @@ class DynamicEntityGraphTest {
                 .with("children", "type")
                 .with("children", "info");
 
-        Assertions.assertEquals("[type, children.type, children.info]", dynamicEntityGraph.toString());
+        Assertions.assertThat(dynamicEntityGraph.toString())
+                .isEqualTo("[type, children.type, children.info]");
     }
 
     @Test
     void test_negative_create() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with());
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with())
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void test_negative_create_null_path() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with((String[]) null));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with((String) null));
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with((String[]) null))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with((String) null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void test_negative_create_blank_path() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with(""));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with(" "));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with("type", null));
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new DynamicEntityGraph().with("type", ""));
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with(""))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with(" "))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with("type", null))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> new DynamicEntityGraph().with("type", ""))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void with_same_path_twice_does_not_duplicate_attributes() {
-        DynamicEntityGraph dynamicEntityGraph = new DynamicEntityGraph()
-                .with("a", "b")
-                .with("a", "c")
-                .with("a", "b")
-                .with("d");
+        saveFirstWithSecondAndThird();
 
-        @SuppressWarnings("unchecked")
-        EntityGraph<Object> entityGraph = mock(EntityGraph.class);
-        @SuppressWarnings("unchecked")
-        Subgraph<Object> subgraph = mock(Subgraph.class);
-        when(entityGraph.addSubgraph("a")).thenReturn(subgraph);
+        List<First> result = entityFinder.findList(
+                new CommonQuery<>(First.class)
+                        .with("seconds", "secondInfo")
+                        .with("seconds", "secondInfo"));
 
-        dynamicEntityGraph.prepareGraph(entityGraph);
-
-        verify(entityGraph).addAttributeNodes("d");
-        verify(entityGraph).addSubgraph("a");
-        verify(subgraph).addAttributeNodes("b");
-        verify(subgraph).addAttributeNodes("c");
+        Assertions.assertThat(result).hasSize(1);
+        Assertions.assertThat(result.get(0).getSeconds()).hasSize(1);
+        Assertions.assertThat(result.get(0).getSeconds().get(0).getSecondInfo().getDescription())
+                .isEqualTo("S");
     }
 
     @Test
     void prepare_graph_builds_nested_subgraphs() {
-        DynamicEntityGraph dynamicEntityGraph = new DynamicEntityGraph()
-                .with("1", "1.1", "1.1.1")
-                .with("1", "1.2")
-                .with("2");
+        saveFirstWithSecondAndThird();
 
-        @SuppressWarnings("unchecked")
-        EntityGraph<Object> entityGraph = mock(EntityGraph.class);
-        @SuppressWarnings("unchecked")
-        Subgraph<Object> one = mock(Subgraph.class);
-        @SuppressWarnings("unchecked")
-        Subgraph<Object> oneOne = mock(Subgraph.class);
-        when(entityGraph.addSubgraph("1")).thenReturn(one);
-        when(one.addSubgraph("1.1")).thenReturn(oneOne);
+        List<Second> result = entityFinder.findList(
+                new CommonQuery<>(Second.class)
+                        .with("thirds", "thirdInfo")
+                        .with("secondInfo"));
 
-        dynamicEntityGraph.prepareGraph(entityGraph);
+        Assertions.assertThat(result).hasSize(1);
+        Second second = result.get(0);
+        Assertions.assertThat(second.getSecondInfo().getDescription()).isEqualTo("S");
+        Assertions.assertThat(second.getThirds()).hasSize(1);
+        Assertions.assertThat(second.getThirds().get(0).getThirdInfo().getDescription())
+                .isEqualTo("T");
+    }
 
-        verify(entityGraph).addAttributeNodes("2");
-        verify(entityGraph).addSubgraph("1");
-        verify(one).addSubgraph("1.1");
-        verify(one).addAttributeNodes("1.2");
-        verify(oneOne).addAttributeNodes("1.1.1");
+    private void saveFirstWithSecondAndThird() {
+        First first = new First().setFirstInfo(new FirstInfo().setDescription("F"));
+        Second second = new Second()
+                .setFirst(first)
+                .setSecondInfo(new SecondInfo().setDescription("S"));
+        Third third = new Third().setThirdInfo(new ThirdInfo().setDescription("T"));
+        second.getThirds().add(third);
+        third.setSecond(second);
+        first.getSeconds().add(second);
+        firstRepository.saveAndFlush(first);
     }
 
 }
