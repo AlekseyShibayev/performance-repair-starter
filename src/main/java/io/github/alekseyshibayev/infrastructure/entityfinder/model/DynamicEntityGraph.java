@@ -9,7 +9,10 @@ import org.springframework.util.CollectionUtils;
 import javax.persistence.EntityGraph;
 import javax.persistence.Subgraph;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -51,34 +54,28 @@ public class DynamicEntityGraph {
     EntityGraphNode createTreeAndGetRoot() {
         EntityGraphNode root = new EntityGraphNode()
                 .setName("root");
+        Map<EntityGraphNode, Map<String, EntityGraphNode>> childrenByName = new IdentityHashMap<>();
 
         for (List<String> path : paths) {
-            addPath(root, path, 0);
+            addPath(root, path, childrenByName);
         }
 
         return root;
     }
 
-    private void addPath(EntityGraphNode parent, List<String> path, int index) {
-        if (index >= path.size()) {
-            return;
-        }
-        String name = path.get(index);
-        EntityGraphNode node = findChild(parent.getNodeList(), name);
-        if (node == null) {
-            node = new EntityGraphNode().setName(name);
-            parent.getNodeList().add(node);
-        }
-        addPath(node, path, index + 1);
-    }
-
-    private EntityGraphNode findChild(List<EntityGraphNode> parentNodeList, String name) {
-        for (EntityGraphNode node : parentNodeList) {
-            if (node.getName().equals(name)) {
-                return node;
+    private void addPath(EntityGraphNode root, List<String> path,
+                         Map<EntityGraphNode, Map<String, EntityGraphNode>> childrenByName) {
+        EntityGraphNode parent = root;
+        for (String name : path) {
+            Map<String, EntityGraphNode> children = childrenByName.computeIfAbsent(parent, node -> new HashMap<>());
+            EntityGraphNode child = children.get(name);
+            if (child == null) {
+                child = new EntityGraphNode().setName(name);
+                children.put(name, child);
+                parent.getNodeList().add(child);
             }
+            parent = child;
         }
-        return null;
     }
 
     private <E> void fillEntityGraph(EntityGraph<E> entityGraph, EntityGraphNode root) {
