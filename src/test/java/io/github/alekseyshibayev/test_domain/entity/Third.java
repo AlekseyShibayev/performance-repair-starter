@@ -38,6 +38,10 @@ public class Third implements Serializable {
     @JoinColumn(name = "third_info_id")
     private ThirdInfo thirdInfo;
 
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "third_description_id")
+    private ThirdDescription thirdDescription;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "second_id")
     private Second second;
