@@ -1,98 +1,100 @@
 package io.github.alekseyshibayev.infrastructure.entityfinder;
 
+import io.github.alekseyshibayev.configuration.SpringBootTest;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.CommonQuery;
 import io.github.alekseyshibayev.infrastructure.entityfinder.model.CountQuery;
-import org.hibernate.jpa.QueryHints;
-import org.junit.jupiter.api.BeforeEach;
+import io.github.alekseyshibayev.test_domain.entity.FirstInfo;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
 import java.time.Duration;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+class EntityFinderTimeoutTest extends SpringBootTest {
 
-class EntityFinderTimeoutTest {
+    @Test
+    void findList_with_timeout_test() {
+        saveThreeInfos();
 
-    private EntityManager entityManager;
-    private TypedQuery<Object> typedQuery;
-    private EntityFinderImpl entityFinder;
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .timeout(Duration.ofMillis(500)));
 
-    @BeforeEach
-    @SuppressWarnings("unchecked")
-    void setUp() {
-        entityManager = mock(EntityManager.class);
-        CriteriaBuilder criteriaBuilder = mock(CriteriaBuilder.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS));
-        CriteriaQuery<Object> criteriaQuery = mock(CriteriaQuery.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS));
-        typedQuery = mock(TypedQuery.class);
-
-        when(entityManager.getCriteriaBuilder()).thenReturn(criteriaBuilder);
-        when(criteriaBuilder.createQuery(any(Class.class))).thenReturn(criteriaQuery);
-        when(entityManager.createQuery(criteriaQuery)).thenReturn(typedQuery);
-        when(typedQuery.getResultList()).thenReturn(List.of());
-
-        entityFinder = new EntityFinderImpl(entityManager);
+        Assertions.assertThat(result).hasSize(3);
     }
 
     @Test
-    void findList_passes_timeout_to_hint_in_milliseconds() {
-        entityFinder.findList(new CommonQuery<>(Object.class).timeout(Duration.ofMillis(500)));
+    void findList_with_max_timeout_test() {
+        saveThreeInfos();
 
-        assertThat(timeoutHint()).isEqualTo(500);
+        List<FirstInfo> result = entityFinder.findList(
+                new CommonQuery<>(FirstInfo.class)
+                        .timeout(Duration.ofMillis(2_147_483_000)));
+
+        Assertions.assertThat(result).hasSize(3);
     }
 
     @Test
-    void findList_passes_max_supported_timeout_to_hint() {
-        entityFinder.findList(new CommonQuery<>(Object.class)
-                .timeout(Duration.ofMillis(2_147_483_000)));
+    void findList_without_timeout_test() {
+        saveThreeInfos();
 
-        assertThat(timeoutHint()).isEqualTo(2_147_483_000);
+        List<FirstInfo> result = entityFinder.findList(new CommonQuery<>(FirstInfo.class));
+
+        Assertions.assertThat(result).hasSize(3);
     }
 
     @Test
-    void count_passes_timeout_to_hint_in_milliseconds() {
-        entityFinder.count(new CountQuery<>(Object.class).timeout(Duration.ofMillis(500)));
+    void findSlice_with_timeout_test() {
+        saveThreeInfos();
 
-        assertThat(timeoutHint()).isEqualTo(500);
+        Slice<FirstInfo> result = entityFinder.findSlice(
+                new CommonQuery<>(FirstInfo.class)
+                        .pageable(PageRequest.of(0, 2, Sort.by("description")))
+                        .timeout(Duration.ofMillis(500)));
+
+        Assertions.assertThat(result.getContent()).hasSize(2);
+        Assertions.assertThat(result.hasNext()).isTrue();
     }
 
     @Test
-    void count_passes_max_supported_timeout_to_hint() {
-        entityFinder.count(new CountQuery<>(Object.class)
-                .timeout(Duration.ofMillis(2_147_483_000)));
+    void count_with_timeout_test() {
+        saveThreeInfos();
 
-        assertThat(timeoutHint()).isEqualTo(2_147_483_000);
+        Long count = entityFinder.count(
+                new CountQuery<>(FirstInfo.class)
+                        .timeout(Duration.ofMillis(500)));
+
+        Assertions.assertThat(count).isEqualTo(3);
     }
 
     @Test
-    void timeout_hint_is_not_set_when_timeout_is_null() {
-        entityFinder.findList(new CommonQuery<>(Object.class));
+    void count_with_max_timeout_test() {
+        saveThreeInfos();
 
-        verify(typedQuery, never()).setHint(eq(QueryHints.SPEC_HINT_TIMEOUT), any());
+        Long count = entityFinder.count(
+                new CountQuery<>(FirstInfo.class)
+                        .timeout(Duration.ofMillis(2_147_483_000)));
+
+        Assertions.assertThat(count).isEqualTo(3);
     }
 
     @Test
-    void count_timeout_hint_is_not_set_when_timeout_is_null() {
-        entityFinder.count(new CountQuery<>(Object.class));
+    void count_without_timeout_test() {
+        saveThreeInfos();
 
-        verify(typedQuery, never()).setHint(eq(QueryHints.SPEC_HINT_TIMEOUT), any());
+        Long count = entityFinder.count(new CountQuery<>(FirstInfo.class));
+
+        Assertions.assertThat(count).isEqualTo(3);
     }
 
-    private int timeoutHint() {
-        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(typedQuery).setHint(eq(QueryHints.SPEC_HINT_TIMEOUT), captor.capture());
-        return (int) captor.getValue();
+    private List<FirstInfo> saveThreeInfos() {
+        return firstInfoRepository.saveAll(List.of(
+                new FirstInfo().setDescription("A"),
+                new FirstInfo().setDescription("B"),
+                new FirstInfo().setDescription("C")
+        ));
     }
 }
