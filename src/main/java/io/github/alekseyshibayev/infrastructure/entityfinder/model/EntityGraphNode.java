@@ -13,7 +13,6 @@ import java.util.List;
 public class EntityGraphNode {
 
     private String name;
-    private EntityGraphNode child;
     private List<EntityGraphNode> nodeList = new ArrayList<>();
 
 }

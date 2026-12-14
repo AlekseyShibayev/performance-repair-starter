@@ -3,6 +3,8 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 class DynamicEntityGraphTest {
 
     @Test
@@ -13,7 +15,7 @@ class DynamicEntityGraphTest {
                 .with("children", "type")
                 .with("children", "status");
 
-        Assertions.assertEquals(4, dynamicEntityGraph.getEntityGraphNodes().size());
+        Assertions.assertEquals(4, dynamicEntityGraph.getPaths().size());
     }
 
     @Test
@@ -72,11 +74,10 @@ class DynamicEntityGraphTest {
         Assertions.assertEquals(2, firstOne.getNodeList().size());
         Assertions.assertEquals(2, secondOne.getNodeList().size());
 
-        Assertions.assertEquals(3, dynamicEntityGraph.getEntityGraphNodes().size());
-        for (EntityGraphNode stored : dynamicEntityGraph.getEntityGraphNodes()) {
-            Assertions.assertTrue(stored.getNodeList().isEmpty(),
-                    "stored node '" + stored.getName() + "' must not be mutated by tree creation");
-        }
+        Assertions.assertEquals(List.of(
+                List.of("1", "1.1"),
+                List.of("1", "1.2"),
+                List.of("2")), dynamicEntityGraph.getPaths());
     }
 
     @Test

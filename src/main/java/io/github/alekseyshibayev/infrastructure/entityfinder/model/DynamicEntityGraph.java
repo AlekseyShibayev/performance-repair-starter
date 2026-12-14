@@ -9,7 +9,6 @@ import org.springframework.util.CollectionUtils;
 import javax.persistence.EntityGraph;
 import javax.persistence.Subgraph;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 @Getter
@@ -17,15 +16,23 @@ import java.util.List;
 @Accessors(chain = true)
 public class DynamicEntityGraph {
 
-    private List<EntityGraphNode> entityGraphNodes = new ArrayList<>();
+    private List<List<String>> paths = new ArrayList<>();
 
     public DynamicEntityGraph with(String... path) {
-        entityGraphNodes.add(createNode(path));
+        if (path == null || path.length < 1) {
+            throw new IllegalArgumentException("for entity graph need minimum one parameter");
+        }
+        for (String name : path) {
+            if (StringUtils.isBlank(name)) {
+                throw new IllegalArgumentException("entity graph path must not contain blank values");
+            }
+        }
+        paths.add(List.of(path));
         return this;
     }
 
     public boolean exist() {
-        return !CollectionUtils.isEmpty(entityGraphNodes);
+        return !CollectionUtils.isEmpty(paths);
     }
 
     public <E> void prepareGraph(EntityGraph<E> entityGraph) {
@@ -35,75 +42,34 @@ public class DynamicEntityGraph {
 
     @Override
     public String toString() {
-        List<String> paths = new ArrayList<>();
-        for (EntityGraphNode node : entityGraphNodes) {
-            StringBuilder path = new StringBuilder();
-            for (EntityGraphNode current = node; current != null; current = current.getChild()) {
-                if (!path.isEmpty()) {
-                    path.append('.');
-                }
-                path.append(current.getName());
-            }
-            paths.add(path.toString());
-        }
-        return paths.toString();
-    }
-
-    /**
-     * private methods
-     */
-    private EntityGraphNode createNode(String... path) {
-        if (path == null || path.length < 1) {
-            throw new IllegalArgumentException("for entity graph need minimum one parameter");
-        }
-        for (String name : path) {
-            if (StringUtils.isBlank(name)) {
-                throw new IllegalArgumentException("entity graph path must not contain blank values");
-            }
-        }
-        List<EntityGraphNode> tempNodeList = mapToTempNodeList(path);
-        bindNodes(tempNodeList);
-        return getMainNode(tempNodeList);
-    }
-
-    private List<EntityGraphNode> mapToTempNodeList(String[] path) {
-        return Arrays.stream(path)
-                .map(name -> new EntityGraphNode().setName(name))
-                .toList();
-    }
-
-    private void bindNodes(List<EntityGraphNode> tempNodeList) {
-        for (int i = 1; i < tempNodeList.size(); i++) {
-            EntityGraphNode childNode = tempNodeList.get(i);
-            EntityGraphNode parentNode = tempNodeList.get(i - 1);
-            parentNode.setChild(childNode);
-        }
-    }
-
-    private EntityGraphNode getMainNode(List<EntityGraphNode> tempNodeList) {
-        return tempNodeList.get(0);
+        return paths.stream()
+                .map(path -> String.join(".", path))
+                .toList()
+                .toString();
     }
 
     EntityGraphNode createTreeAndGetRoot() {
         EntityGraphNode root = new EntityGraphNode()
                 .setName("root");
 
-        for (EntityGraphNode node : entityGraphNodes) {
-            recursionCreate(root, node);
+        for (List<String> path : paths) {
+            addPath(root, path, 0);
         }
 
         return root;
     }
 
-    private void recursionCreate(EntityGraphNode parent, EntityGraphNode child) {
-        EntityGraphNode treeNode = findChild(parent.getNodeList(), child.getName());
-        if (treeNode == null) {
-            treeNode = new EntityGraphNode().setName(child.getName());
-            parent.getNodeList().add(treeNode);
+    private void addPath(EntityGraphNode parent, List<String> path, int index) {
+        if (index >= path.size()) {
+            return;
         }
-        if (child.getChild() != null) {
-            recursionCreate(treeNode, child.getChild());
+        String name = path.get(index);
+        EntityGraphNode node = findChild(parent.getNodeList(), name);
+        if (node == null) {
+            node = new EntityGraphNode().setName(name);
+            parent.getNodeList().add(node);
         }
+        addPath(node, path, index + 1);
     }
 
     private EntityGraphNode findChild(List<EntityGraphNode> parentNodeList, String name) {
@@ -118,7 +84,7 @@ public class DynamicEntityGraph {
     private <E> void fillEntityGraph(EntityGraph<E> entityGraph, EntityGraphNode root) {
         List<EntityGraphNode> rootNodeList = root.getNodeList();
         for (EntityGraphNode node : rootNodeList) {
-            if (node.getNodeList().isEmpty()) { // если нет детей
+            if (node.getNodeList().isEmpty()) {
                 entityGraph.addAttributeNodes(node.getName());
             } else {
                 fillSubgraph(entityGraph, node);
@@ -127,12 +93,12 @@ public class DynamicEntityGraph {
     }
 
     private <E> void fillSubgraph(EntityGraph<E> entityGraph, EntityGraphNode node) {
-        Subgraph<E> subgraph = entityGraph.addSubgraph(node.getName()); // создаешь subgraph seconds
-        List<EntityGraphNode> nodeList = node.getNodeList(); // берешь всех детей у seconds
+        Subgraph<E> subgraph = entityGraph.addSubgraph(node.getName());
+        List<EntityGraphNode> nodeList = node.getNodeList();
         for (EntityGraphNode child : nodeList) {
-            if (child.getNodeList().isEmpty()) { // если у seconds ребёнка нет больше детей
+            if (child.getNodeList().isEmpty()) {
                 subgraph.addAttributeNodes(child.getName());
-            } else { // дети есть
+            } else {
                 recursionFill(subgraph, child);
             }
         }
@@ -140,7 +106,7 @@ public class DynamicEntityGraph {
 
     private <E> void recursionFill(Subgraph<E> subgraph, EntityGraphNode node) {
         List<EntityGraphNode> nodeList = node.getNodeList();
-        if (nodeList.isEmpty()) { // выход из рекурсии
+        if (nodeList.isEmpty()) {
             subgraph.addAttributeNodes(node.getName());
         } else {
             for (EntityGraphNode child : nodeList) {
