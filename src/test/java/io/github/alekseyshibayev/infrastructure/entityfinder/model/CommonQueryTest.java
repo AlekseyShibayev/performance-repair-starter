@@ -132,4 +132,22 @@ class CommonQueryTest {
 
         Assertions.assertEquals(Duration.ofMillis(500), commonQuery.getTimeout());
     }
+
+    @Test
+    void to_string_shows_query_shape_without_lambda_references() {
+        CommonQuery<String> commonQuery = new CommonQuery<>(String.class)
+                .where((root, cq, cb) -> cb.conjunction())
+                .pageable(PageRequest.of(0, 10))
+                .readOnly()
+                .timeout(Duration.ofMillis(500))
+                .with("seconds", "secondInfo")
+                .with("firstInfo");
+
+        Assertions.assertEquals(
+                "CommonQuery(class=String, specification=true, ordering=false,"
+                        + " pageable=Page request [number: 0, size 10, sort: UNSORTED],"
+                        + " readOnly=true, timeout=PT0.5S,"
+                        + " entityGraph=[seconds.secondInfo, firstInfo])",
+                commonQuery.toString());
+    }
 }

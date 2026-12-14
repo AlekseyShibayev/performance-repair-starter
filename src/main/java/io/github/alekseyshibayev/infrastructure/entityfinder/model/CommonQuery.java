@@ -2,16 +2,16 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.ToString;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Getter
-@ToString
 @RequiredArgsConstructor
 public class CommonQuery<E> {
 
@@ -111,6 +111,37 @@ public class CommonQuery<E> {
     public CommonQuery<E> readOnly() {
         this.readOnly = true;
         return this;
+    }
+
+    @Override
+    public String toString() {
+        return "CommonQuery("
+                + "class=" + (classGenericType == null ? null : classGenericType.getSimpleName())
+                + ", specification=" + (specification != null)
+                + ", ordering=" + (ordering != null)
+                + ", pageable=" + pageable
+                + ", readOnly=" + readOnly
+                + ", timeout=" + timeout
+                + ", entityGraph=" + entityGraphPaths()
+                + ")";
+    }
+
+    private List<String> entityGraphPaths() {
+        List<String> paths = new ArrayList<>();
+        if (dynamicEntityGraph == null) {
+            return paths;
+        }
+        for (EntityGraphNode node : dynamicEntityGraph.getEntityGraphNodes()) {
+            StringBuilder path = new StringBuilder();
+            for (EntityGraphNode current = node; current != null; current = current.getChild()) {
+                if (!path.isEmpty()) {
+                    path.append('.');
+                }
+                path.append(current.getName());
+            }
+            paths.add(path.toString());
+        }
+        return paths;
     }
 
 }
