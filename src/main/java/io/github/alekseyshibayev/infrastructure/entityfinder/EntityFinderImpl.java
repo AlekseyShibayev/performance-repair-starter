@@ -205,7 +205,6 @@ public class EntityFinderImpl implements EntityFinder {
 
     private <E> void applyTimeout(TypedQuery<E> typedQuery, Duration timeout) {
         if (timeout != null) {
-            // Query setters validate the duration, so the millisecond value always fits into int
             typedQuery.setHint(QueryHints.SPEC_HINT_TIMEOUT, Math.toIntExact(timeout.toMillis()));
         }
     }

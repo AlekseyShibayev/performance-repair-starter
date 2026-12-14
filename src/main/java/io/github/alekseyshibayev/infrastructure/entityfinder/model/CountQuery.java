@@ -15,9 +15,6 @@ public class CountQuery<E> {
     private final Class<E> classGenericType;
     private Specification<E> specification;
 
-    /**
-     * Must be in [500, 2147483000] ms, or null when no timeout is needed.
-     */
     private Duration timeout;
 
     /**
@@ -32,10 +29,6 @@ public class CountQuery<E> {
         return this;
     }
 
-    /**
-     * @param timeout duration in [500, 2147483000] ms, or null for no timeout
-     * @throws IllegalArgumentException for non-null values outside the supported range
-     */
     public CountQuery<E> timeout(Duration timeout) {
         this.timeout = Timeouts.validate(timeout);
         return this;

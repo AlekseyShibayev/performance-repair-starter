@@ -56,7 +56,6 @@ class TimeoutsTest {
 
     @Test
     void astronomically_large_duration_fails_without_overflow() {
-        // Duration#toMillis would throw ArithmeticException on this value
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> Timeouts.validate(Duration.ofSeconds(Long.MAX_VALUE)));
     }

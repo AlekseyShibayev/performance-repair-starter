@@ -24,9 +24,6 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 
-/**
- * The validated timeout must reach the query hint in milliseconds, unchanged.
- */
 class EntityFinderTimeoutTest {
 
     private EntityManager entityManager;

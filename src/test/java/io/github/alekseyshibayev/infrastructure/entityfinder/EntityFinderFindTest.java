@@ -270,7 +270,6 @@ class EntityFinderFindTest extends SpringBootTest {
     void findList_uses_pageable_offset_instead_of_page_number_times_page_size() {
         saveThreeInfos();
 
-        // pageNumber * pageSize would be 4 and return nothing, getOffset must win
         Pageable customPageable = new PageRequest(2, 2, Sort.by("description")) {
             @Override
             public long getOffset() {
