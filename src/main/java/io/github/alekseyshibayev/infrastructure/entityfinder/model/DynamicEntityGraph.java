@@ -1,6 +1,5 @@
 package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
-import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.persistence.EntityGraph;
@@ -10,13 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-@Getter
 public class DynamicEntityGraph {
 
-    private List<List<String>> paths = new ArrayList<>();
+    private final List<List<String>> paths = new ArrayList<>();
 
     public DynamicEntityGraph with(String... path) {
-        if (path == null || path.length < 1) {
+        if (path == null || path.length == 0) {
             throw new IllegalArgumentException("for entity graph need minimum one parameter");
         }
         for (String name : path) {
