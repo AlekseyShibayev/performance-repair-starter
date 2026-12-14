@@ -35,4 +35,16 @@ class CountQueryTest {
         Assertions.assertEquals(timeout, countQuery.getTimeout());
         Assertions.assertEquals(5, countQuery.getLimit());
     }
+
+    @Test
+    void to_string_shows_query_shape_without_lambda_references() {
+        CountQuery<String> countQuery = new CountQuery<>(String.class)
+                .where((root, cq, cb) -> cb.conjunction())
+                .timeout(Duration.ofMillis(500))
+                .limit(5);
+
+        Assertions.assertEquals(
+                "CountQuery(class=String, specification=true, timeout=PT0.5S, limit=5)",
+                countQuery.toString());
+    }
 }

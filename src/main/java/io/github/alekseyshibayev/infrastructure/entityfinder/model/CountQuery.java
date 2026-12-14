@@ -2,13 +2,11 @@ package io.github.alekseyshibayev.infrastructure.entityfinder.model;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.ToString;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Duration;
 
 @Getter
-@ToString
 @RequiredArgsConstructor
 public class CountQuery<E> {
 
@@ -43,6 +41,16 @@ public class CountQuery<E> {
     public CountQuery<E> limit(Integer limit) {
         this.limit = limit;
         return this;
+    }
+
+    @Override
+    public String toString() {
+        return "CountQuery("
+                + "class=" + (classGenericType == null ? null : classGenericType.getSimpleName())
+                + ", specification=" + (specification != null)
+                + ", timeout=" + timeout
+                + ", limit=" + limit
+                + ")";
     }
 
 }
