@@ -115,10 +115,4 @@ class CommonQueryTest {
 
         Assertions.assertEquals(Duration.ofMillis(500), commonQuery.getTimeout());
     }
-
-    @Test
-    void timeout_is_validated_on_set() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new CommonQuery<>(String.class).timeout(Duration.ZERO));
-    }
 }

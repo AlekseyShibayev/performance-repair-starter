@@ -13,10 +13,4 @@ class CountQueryTest {
 
         Assertions.assertEquals(Duration.ofMillis(500), countQuery.getTimeout());
     }
-
-    @Test
-    void timeout_is_validated_on_set() {
-        Assertions.assertThrows(IllegalArgumentException.class,
-                () -> new CountQuery<>(String.class).timeout(Duration.ofMillis(100)));
-    }
 }

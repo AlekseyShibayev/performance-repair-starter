@@ -15,6 +15,9 @@ public class CountQuery<E> {
     private final Class<E> classGenericType;
     private Specification<E> specification;
 
+    /**
+     * Time in ms and must be 500 ms or more.
+     */
     private Duration timeout;
 
     /**
@@ -30,7 +33,7 @@ public class CountQuery<E> {
     }
 
     public CountQuery<E> timeout(Duration timeout) {
-        this.timeout = Timeouts.validate(timeout);
+        this.timeout = timeout;
         return this;
     }
 

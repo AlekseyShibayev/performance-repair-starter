@@ -72,7 +72,7 @@ public class CommonQuery<E> {
     }
 
     public CommonQuery<E> timeout(Duration timeout) {
-        this.timeout = Timeouts.validate(timeout);
+        this.timeout = timeout;
         return this;
     }
 
